@@ -977,6 +977,42 @@ usar el ratón, los tanques se movían como locos».
   primer movimiento real de ratón: en las pruebas hay que despachar un `mousemove`.
 - Heredocs largos con comillas revientan en Git Bash: parches a archivo .py.
 
+## 14-nov-2026 (2ª tanda): pasada de gráficos — escala, ruinas y suelo
+
+Pedido de Joan: «sigue puliendo los gráficos». Trabajo directo, sin agentes. Se miraron
+tres vistas (dron sobre el desierto, blindado en persecución, ciudad en ruinas) y se
+arregló lo que se VEÍA mal, no lo que se suponía.
+
+- **Tres defectos de escala míos** (un factor `*M*4` heredado): las huellas de oruga
+  medían más que el vehículo, el polvo nacía 6 m detrás y el fogonazo de la
+  ametralladora era una bola de 1,6 m. Ahora: huella de 30 × 66 cm cada ~45 cm (solapan,
+  rastro continuo), polvo en la zaga, fogonazo de 14-28 cm según el arma.
+- **El OSD del dron pisaba el HUD** (GPS sobre el nombre, RSSI sobre las barras, ALT
+  sobre los botones). Anclas nuevas en `dibujarOSD` (`oxI, oxB, oxD, oxR, oyT`).
+- **La tarjeta «Controles del dron» tapaba los objetivos** los primeros 9 s de cada
+  misión (todas arrancan en el dron). Ahora se coloca debajo de `#objText`.
+- **Ruinas que parecen ruinas**: eran cajas lisas de un color. Textura propia
+  `hacerTexturaRuina()` (8×8 ventanas distintas: vidrio, reventada con hollín, tapiada;
+  grietas y chorreones), UV por ventana ENTERA y con desfase por edificio, azotea
+  aparte, 18 cascotes al pie de cada una (UNA malla instanciada) y el terreno
+  oscurecido y sin color alrededor (ceniza), pintado en los vértices tras `buildProps`.
+- **Terreno**: manchas de tono de 60-150 m (`macro`) y `esparcirSuelo()` — piedras y
+  matorrales instanciados por bioma, dos llamadas de dibujo.
+- Fachadas (ciudad real y ruinas) con `anisotropy=8`: de refilón se emborronaban.
+
+Llamadas de dibujo medidas con `D.dibujo()` al arrancar cada misión (0-9):
+127, 142, 168, 159, 252, 76, 229, 233, 147, 200.
+
+### Trampas nuevas
+- Un material por cara en un `BoxGeometry` son **6 llamadas de dibujo por caja**. Se
+  reordena el índice en 2 grupos (muros `0..24`, azotea `24..36`).
+- Una textura que se repite y lleva degradados que cruzan el borde deja una raya en
+  cada costura: lo que cruza se pinta también al otro lado (±W).
+- `D.start(n)` va de 0 a 9: `D.start(10)` revienta con «reading 'biome'» y NO es un
+  fallo del juego.
+- El panel del navegador a veces arranca con el lienzo en una esquina: `resize_window`
+  1280×720 + `dispatchEvent(new Event('resize'))` antes de la captura.
+
 ## Trampas que ya costaron tiempo
 
 - **La rama de este repo es `main`, no `master`.** Otros proyectos de Joan usan

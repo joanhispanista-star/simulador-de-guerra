@@ -2405,7 +2405,10 @@ function buildWorld(bkey){
     if(snowL<10){ cc.lerp(cSnow, ss(snowL,snowL+0.16,alt)*(1-ss(0.4,0.8,slope))); } // nieve en cumbres planas
     const baseH=fbm(x*biome.scale*0.4, z*biome.scale*0.4, 3)*biome.amp;          // AO falsa (valles oscuros)
     const ao=clamp(0.72+(y-baseH)*0.02, 0.55, 1.05);
-    const v=(0.9+0.2*h2(x*0.7,z*0.7))*ao;
+    /* manchas grandes (60-150 m) de tono: un suelo de UN color se lee como un
+       plano pintado; la arena, la hierba y la nieve reales cambian a parches */
+    const macro=0.84+0.32*fbm(x*0.045+11.3, z*0.045-7.1, 2);
+    const v=(0.9+0.2*h2(x*0.7,z*0.7))*ao*macro;
     col[i*3]=cc.r*v; col[i*3+1]=cc.g*v; col[i*3+2]=cc.b*v;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col,3));
@@ -2418,12 +2421,63 @@ function buildWorld(bkey){
   // props
   propGroup=new THREE.Group(); scene.add(propGroup);
   buildProps(biome);
+  /* CENIZA Y ASFALTO al pie de cada ruina. Los edificios estaban posados sobre
+     un suelo de un solo color, como piezas sobre una mesa: lo que los asienta
+     es que el terreno cambie a su alrededor. Va después de buildProps porque
+     hasta entonces no se sabe dónde cayó cada edificio. */
+  if(biome.bld>0){
+    const ca=geo.attributes.color, paso=WORLD/SEG, N=SEG+1, medio=WORLD/2;
+    for(const c of colliders){ if(!c.caja) continue;
+      const R=c.rx+26*M, r0=c.rx*0.75;
+      const i0=Math.max(0,Math.floor((c.x-R+medio)/paso)), i1=Math.min(SEG,Math.ceil((c.x+R+medio)/paso));
+      const j0=Math.max(0,Math.floor((c.z-R+medio)/paso)), j1=Math.min(SEG,Math.ceil((c.z+R+medio)/paso));
+      for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){ const k=j*N+i;
+        const t=ss(R, r0, Math.hypot(pos.getX(k)-c.x, pos.getZ(k)-c.z)); if(t<=0) continue;
+        const f=1-0.46*t, gris=(ca.getX(k)+ca.getY(k)+ca.getZ(k))/3;          // oscurece y quita color: ceniza
+        ca.setXYZ(k, (ca.getX(k)+(gris-ca.getX(k))*0.5*t)*f, (ca.getY(k)+(gris-ca.getY(k))*0.5*t)*f, (ca.getZ(k)+(gris-ca.getZ(k))*0.5*t)*f); }
+    }
+    ca.needsUpdate=true;
+  }
+  esparcirSuelo(bkey, biome);
 }
 function disposeGroup(g){ g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose()); } }); }
 
 function placeOK(x,z){ // no muy cerca del centro (spawn) ni en pendientes fuertes
   if(Math.hypot(x,z)<24) return false;
   return true;
+}
+/* ⚠ EL SUELO TIENE COSAS. De cerca el terreno era una superficie vacía: sin
+   nada pequeño al lado no hay sensación de velocidad ni de altura (el piloto
+   real calcula las dos por lo que pasa junto a él). 1.600 piedras y 900
+   matorrales a tamaño real (15-60 cm y 30-90 cm), en DOS llamadas de dibujo.
+   No chocan ni hacen sombra: son detalle, no obstáculos. Solo donde el
+   terreno está sobre el agua. */
+function esparcirSuelo(bkey, b){
+  const wl=(b.waterLevel!=null)?b.waterLevel:-1e9;
+  const conf={ desierto:{rocas:1600, matas:700, roca:0xb79a72, mata:0x7d7448},
+               nieve:{rocas:1300, matas:250, roca:0x7b8088, mata:0x556052},
+               canon:{rocas:1800, matas:700, roca:0x9a6f52, mata:0x6c7046},
+               ruinas:{rocas:2200, matas:300, roca:0x77787c, mata:0x586048},
+               mar:{rocas:900, matas:700, roca:0x8f8a7c, mata:0x4f7a44} }[bkey] || {rocas:1400, matas:600, roca:0x8a8474, mata:0x58703f};
+  const _m=new THREE.Matrix4(), _q=new THREE.Quaternion(), _e=new THREE.Euler(), _p=new THREE.Vector3(), _s=new THREE.Vector3(), _c=new THREE.Color();
+  const poner=(mesh, cuenta, semilla, tam0, tam1, aplast)=>{
+    let k=0;
+    for(let i=0;i<cuenta*2 && k<cuenta;i++){
+      const x=(h2(i,semilla)*2-1)*HALF*0.92, z=(h2(i,semilla+17)*2-1)*HALF*0.92, y=terrainHeight(x,z);
+      if(y<wl+0.05) continue;
+      const t=(tam0+(tam1-tam0)*h2(i,semilla+31))*M;
+      _e.set(h2(i,semilla+3)*0.6, h2(i,semilla+5)*6.28, h2(i,semilla+7)*0.6); _q.setFromEuler(_e);
+      _m.compose(_p.set(x,y+t*aplast*0.3,z), _q, _s.set(t, t*aplast, t*(0.7+0.6*h2(i,semilla+9))));
+      mesh.setMatrixAt(k,_m);
+      const v=0.75+0.5*h2(i,semilla+13); mesh.setColorAt(k,_c.setRGB(v,v,v)); k++;
+    }
+    mesh.count=k; mesh.instanceMatrix.needsUpdate=true; if(mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
+    mesh.receiveShadow=true; mesh.frustumCulled=false; propGroup.add(mesh);
+  };
+  poner(new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),
+    new THREE.MeshStandardMaterial({color:conf.roca, roughness:0.95, flatShading:true}), conf.rocas), conf.rocas, 211, 0.15, 0.6, 0.7);
+  poner(new THREE.InstancedMesh(new THREE.ConeGeometry(1,1.4,5),
+    new THREE.MeshStandardMaterial({color:conf.mata, roughness:1, flatShading:true}), conf.matas), conf.matas, 409, 0.3, 0.9, 0.9);
 }
 function buildProps(b){
   // ROCAS (instanciadas)
@@ -2466,23 +2520,66 @@ function buildProps(b){
   }
   // EDIFICIOS (ruinas)
   if(b.bld>0){
+    /* ⚠ EDIFICIOS, NO CAJAS. Eran cubos lisos de un solo color: sin ventanas no
+       hay escala, y un bloque de 100 m parecía una caja de zapatos. Ahora cada
+       uno lleva una fachada de RUINA (una ventana cada 3,5 m, un piso cada
+       3,2 m, la mitad reventadas o tapiadas) con las UV escaladas a SU tamaño
+       y empezando en una ventana distinta, azotea aparte, tizne en la base y
+       escombros al pie. */
+    hacerTexturaRuina();
+    const escombros=[];
     const g=new THREE.BoxGeometry(1,1,1);
-    const cols=[0x6a6f79,0x7a7f88,0x585d66,0x8a8577];
+    const cols=[0x8d8a82,0x9a938a,0x7f8389,0xa39a86,0x8a8f96];
+    const matAzotea=new THREE.MeshStandardMaterial({color:0x4a4c50, roughness:0.95});
     for(let i=0;i<b.bld;i++){
       const x=(h2(i,71)*2-1)*HALF*0.86, z=(h2(i,89)*2-1)*HALF*0.86;
       if(!placeOK(x,z)) continue;
       const w=6+h2(i,13)*10, dpt=6+h2(i,17)*10, ht=8+h2(i,23)*26;
-      const m=new THREE.MeshStandardMaterial({color:cols[i%cols.length], roughness:1, flatShading:true});
-      const box=new THREE.Mesh(g,m); box.castShadow=true; box.receiveShadow=true;
+      const m=new THREE.MeshStandardMaterial({color:cols[i%cols.length], roughness:0.92, map:TEX_RUINA, vertexColors:true});
+      // geometría propia: las UV de cada cara, en repeticiones de fachada
+      const gb=g.clone(), uv=gb.attributes.uv;
+      const alto=Math.max(1,Math.round(ht*MPU/M_PISO))/8;                 // la textura trae 8 pisos: pisos ENTEROS
+      const ou=Math.floor(h2(i,41)*8)/8, ov=Math.floor(h2(i,43)*8)/8;     // cada edificio empieza en otra ventana
+      for(let k=0;k<uv.count;k++){ const cara=Math.floor(k/4);          // 0,1: ±X · 2,3: ±Y · 4,5: ±Z
+        if(cara===2||cara===3) continue;
+        const ancho=Math.max(1,Math.round((cara<2?dpt:w)*MPU/(M_TRAMO/4)))/8;   // ventanas ENTERAS, una cada 3,5 m
+        uv.setXY(k, ou+uv.getX(k)*ancho, ov+uv.getY(k)*alto); }
+      // tizne: más oscuro abajo (humo, escombro) y un poco arriba
+      const cv=new Float32Array(gb.attributes.position.count*3), pp=gb.attributes.position;
+      for(let k=0;k<pp.count;k++){ const yy=pp.getY(k)+0.5, v=0.62+0.38*Math.min(1,yy*1.6)-(yy>0.9?0.12:0); cv[k*3]=cv[k*3+1]=cv[k*3+2]=v; }
+      gb.setAttribute('color', new THREE.BufferAttribute(cv,3));
+      /* dos grupos (muros y azotea), no seis: three dibuja una llamada por grupo,
+         y con 6 por edificio las ruinas costaban el triple de llamadas */
+      { const ix=gb.index.array, nx=new ix.constructor(36);
+        nx.set(ix.subarray(0,12),0); nx.set(ix.subarray(24,36),12); nx.set(ix.subarray(12,24),24);
+        gb.setIndex(new THREE.BufferAttribute(nx,1)); gb.clearGroups(); gb.addGroup(0,24,0); gb.addGroup(24,12,1); }
+      const box=new THREE.Mesh(gb,[m,matAzotea]); box.castShadow=true; box.receiveShadow=true;
       box.scale.set(w,ht,dpt);
       box.position.set(x, terrainHeight(x,z)+ht/2-1, z);
       box.rotation.y=Math.round(h2(i,29)*4)*Math.PI/8;
       propGroup.add(box);
+      // escombros: cascotes pegados al muro, más pequeños cuanto más lejos cayeron
+      { const co=Math.cos(box.rotation.y), sn=Math.sin(box.rotation.y);
+        for(let q=0;q<18;q++){ const a=i*37+q, lado=Math.floor(h2(a,3)*4), t=h2(a,5)*2-1, lejos=h2(a,7)*h2(a,9);
+          const fuera=(0.4+lejos*7)*M;
+          let lx,lz;
+          if(lado<2){ lx=(w/2+fuera)*(lado?1:-1); lz=t*dpt/2; } else { lz=(dpt/2+fuera)*(lado===3?1:-1); lx=t*w/2; }
+          escombros.push({ x:x+lx*co+lz*sn, z:z-lx*sn+lz*co, s:(0.7+(1-lejos)*h2(a,11)*2.6)*M, r:h2(a,13)*6.283, v:0.7+h2(a,15)*0.5 });
+        } }
       /* la FORMA va aparte del radio: el radio (circulo) lo sigue usando el
          blindado; el dron choca contra la CAJA girada. Con el circulo, una
          ruina de 16x6 chocaba a 30 m de su cara corta. */
       colliders.push({x,z,r:Math.max(w,dpt)*0.55, h:ht, base:terrainHeight(x,z)-1,
         caja:{hw:w/2, hd:dpt/2, rot:box.rotation.y}, rx:Math.hypot(w,dpt)/2});
+    }
+    if(escombros.length){      // UNA llamada de dibujo para todos los cascotes del mapa
+      const im=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),
+        new THREE.MeshStandardMaterial({color:0x8a867e, roughness:1, flatShading:true}), escombros.length);
+      const d=new THREE.Object3D(), cc=new THREE.Color();
+      escombros.forEach((e,k)=>{ d.position.set(e.x, terrainHeight(e.x,e.z)+e.s*0.22, e.z);
+        d.rotation.set(e.r, e.r*1.7, e.r*0.6); d.scale.set(e.s, e.s*0.55, e.s*0.85); d.updateMatrix();
+        im.setMatrixAt(k,d.matrix); im.setColorAt(k, cc.setScalar(e.v)); });
+      im.castShadow=true; im.receiveShadow=true; propGroup.add(im);
     }
   }
 }
@@ -3046,7 +3143,59 @@ async function getBGU(){ if(BGU!==null) return BGU;
    Antes los edificios eran cajas grises lisas: esto es lo que hace que
    una ciudad parezca una ciudad.
    --------------------------------------------------------------------- */
-let TEX_FACHADA=null, TEX_LUCES=null, MAT_EDIFICIOS=null, MAT_ASFALTO=null;
+let TEX_FACHADA=null, TEX_LUCES=null, MAT_EDIFICIOS=null, MAT_ASFALTO=null, TEX_RUINA=null;
+/* La fachada de las RUINAS. La de ciudad es una rejilla de ventanas idénticas,
+   y un edificio bombardeado no lo es: aquí van 8×8 ventanas distintas (28 m ×
+   25,6 m antes de repetirse) — vidrio entero, hueco reventado con su lengua de
+   hollín, o tapiada con tablas — más manchas, grietas y chorreones.
+   Lo que cruza el borde se pinta también al otro lado: la textura se repite y
+   un corte en la costura se vería como una raya cada 28 m. */
+function hacerTexturaRuina(){
+  if(TEX_RUINA) return;
+  const N=8, W=512, cw=W/N, ch=W/N;
+  const c=document.createElement('canvas'); c.width=c.height=W;
+  const g=c.getContext('2d'), al=Math.random;
+  g.fillStyle='#ffffff'; g.fillRect(0,0,W,W);            // blanco: el color lo pone cada edificio
+  for(let k=0;k<26;k++){                                 // manchas de humedad y humo
+    const x=al()*W, y=al()*W, r=30+al()*90, a=0.05+al()*0.11;
+    for(const dx of [-W,0,W]) for(const dy of [-W,0,W]){
+      const gr=g.createRadialGradient(x+dx,y+dy,0,x+dx,y+dy,r);
+      gr.addColorStop(0,'rgba(0,0,0,'+a.toFixed(3)+')'); gr.addColorStop(1,'rgba(0,0,0,0)');
+      g.fillStyle=gr; g.fillRect(x+dx-r,y+dy-r,r*2,r*2); }
+  }
+  const mx=cw*0.22, my=ch*0.20, vw=cw-mx*2, vh=ch*0.52, largo=ch*0.55;
+  for(let fy=0; fy<N; fy++) for(let fx=0; fx<N; fx++){
+    const x=fx*cw, y=fy*ch, r=al();
+    g.fillStyle='rgba(0,0,0,0.16)'; g.fillRect(x, y+ch-4, cw, 4);                  // canto del forjado
+    if(r<0.50){                                          // vidrio entero
+      g.fillStyle='rgba(20,26,34,0.82)'; g.fillRect(x+mx, y+my, vw, vh);
+      g.fillStyle='rgba(255,255,255,0.28)'; g.fillRect(x+mx, y+my, vw, 2);
+      g.fillStyle='rgba(255,255,255,0.14)'; g.fillRect(x+mx+vw/2-1, y+my, 2, vh);
+      g.fillStyle='rgba(0,0,0,0.30)'; g.fillRect(x+mx, y+my+vh-2, vw, 2);
+    } else if(r<0.84){                                   // reventada: hollín hacia ARRIBA (y menor en el lienzo) y hueco de borde roto
+      for(const dy of (fy===0?[0,W]:[0])){
+        const gr=g.createLinearGradient(0, y+dy+my, 0, y+dy+my-largo);
+        gr.addColorStop(0,'rgba(0,0,0,0.58)'); gr.addColorStop(1,'rgba(0,0,0,0)');
+        g.fillStyle=gr; g.fillRect(x+mx-3, y+dy+my-largo, vw+6, largo);
+      }
+      const j=()=> (al()-0.5)*7;
+      g.fillStyle='rgba(6,6,8,0.96)'; g.beginPath();
+      g.moveTo(x+mx-2+j(), y+my-2+j()); g.lineTo(x+mx+vw*0.5, y+my-4+j()); g.lineTo(x+mx+vw+2+j(), y+my-2+j());
+      g.lineTo(x+mx+vw+3+j(), y+my+vh*0.5); g.lineTo(x+mx+vw+2+j(), y+my+vh+2+j()); g.lineTo(x+mx+vw*0.5, y+my+vh+3+j());
+      g.lineTo(x+mx-2+j(), y+my+vh+2+j()); g.lineTo(x+mx-3+j(), y+my+vh*0.5); g.closePath(); g.fill();
+    } else {                                             // tapiada con tablas
+      g.fillStyle='rgba(96,78,56,0.92)'; g.fillRect(x+mx, y+my, vw, vh);
+      g.fillStyle='rgba(0,0,0,0.28)'; for(let q=1;q<4;q++) g.fillRect(x+mx, y+my+vh*q/4-1, vw, 2);
+    }
+  }
+  g.strokeStyle='rgba(0,0,0,0.38)'; g.lineWidth=1.2;     // grietas
+  for(let k=0;k<14;k++){ let x=al()*W, y=al()*(W-120); g.beginPath(); g.moveTo(x,y);
+    for(let q=0;q<6;q++){ x+=(al()-0.5)*26; y+=8+al()*12; g.lineTo(x,y); } g.stroke(); }
+  g.fillStyle='rgba(0,0,0,0.07)';                        // chorreones
+  for(let k=0;k<46;k++){ const hh=20+al()*50; g.fillRect(al()*W, al()*(W-hh), 2+al()*3, hh); }
+  TEX_RUINA=new THREE.CanvasTexture(c); TEX_RUINA.wrapS=TEX_RUINA.wrapT=THREE.RepeatWrapping;
+  TEX_RUINA.colorSpace=THREE.SRGBColorSpace; TEX_RUINA.anisotropy=8;     // de refilón las ventanas se emborronaban
+}
 function hacerTexturasFachada(){
   if(TEX_FACHADA) return;
   const W=128, H=128, cols=4, filas=2;      // 1 tramo de muro × 1 piso (se repite)
@@ -3075,7 +3224,7 @@ function hacerTexturasFachada(){
     }
   }
   TEX_FACHADA=new THREE.CanvasTexture(c); TEX_LUCES=new THREE.CanvasTexture(e);
-  for(const t of [TEX_FACHADA,TEX_LUCES]){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace; }
+  for(const t of [TEX_FACHADA,TEX_LUCES]){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; }
 }
 /* UVs de los muros: u = metros a lo largo del muro, v = altura en pisos.
    Sin esto la textura sale estirada y no parecen pisos. */
@@ -5592,7 +5741,7 @@ function moverUnidad(e, orden, dt){
     d.x+=(Math.random()-0.5)*disp; d.y+=(Math.random()-0.5)*disp*0.6; d.z+=(Math.random()-0.5)*disp; d.normalize();
     muzzle.addScaledVector(d, 1.0*M);
     fireProjectile(muzzle, d, {speed:MG_VELOCIDAD, dmg:torre?3.6:2.6, from:'enemy', kind:'bala', traza:(e.rafaga%3===0), life:2.4, grav:CANNON_GRAV});
-    fogonazo(muzzle, d, 0.75);
+    fogonazo(muzzle, d, torre?0.20:0.15);
     SONIDO.ametralladora(muzzle);
   }
 }
@@ -5759,7 +5908,7 @@ function moverAliado(a, orden, dt){
     d.x+=(Math.random()-0.5)*disp; d.y+=(Math.random()-0.5)*disp; d.z+=(Math.random()-0.5)*disp; d.normalize();
     const bocaA=a.pos.clone().addScaledVector(d, 0.8*M);
     fireProjectile(bocaA, d, {speed:MG_VELOCIDAD, dmg:2.7, from:'player', kind:'bala', traza:(a.rafaga%3===0), life:2.4, grav:CANNON_GRAV, color:0x8be0ff});
-    fogonazo(bocaA, d, 0.6); SONIDO.ametralladora(bocaA);
+    fogonazo(bocaA, d, 0.15); SONIDO.ametralladora(bocaA);
   }
 }
 
@@ -6210,6 +6359,9 @@ function mostrarControles(){
     (facial
       ? 'Cabeza a los lados → <b>girar</b><br>Mirar abajo → <b>avanzar</b> · arriba → <b>retroceder</b><br><b>ESPACIO</b> subir · <b>SHIFT</b> bajar · 💋 disparar<br><b>G</b> o clic en la diana → recentrar<br><b>H</b> → espejo (si gira al revés)'
       : (pointerLocked?'🖱 <b>Ratón</b> gira el dron y mueve la cámara<br><b>W</b>/<b>S</b> avanza · <b>A</b>/<b>D</b> de lado<br>':'<b>W</b> adelante · <b>S</b> atrás · <b>A</b>/<b>D</b> girar<br>🖱 <b>clic</b> en la pantalla: pilotar con ratón<br>')+'<b>ESPACIO</b> subir · <b>SHIFT</b> bajar<br><b>R</b>/<b>Q</b> cámara arriba/abajo<br><b>B</b> modo (fácil·ángulo·acro) · <b>X</b> reintentar · <b>C</b> vista · <b>F</b> recoger');
+  /* DEBAJO de los objetivos, no encima: la misión arranca en el dron, y la
+     tarjeta tapaba los objetivos justo los 9 s en que el jugador los busca */
+  { const ob=$('objText'), r=ob&&ob.getBoundingClientRect(); if(r && r.bottom>0) el.style.top=Math.round(r.bottom+8)+'px'; }
   el.classList.add('on');
   clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('on'), 9000);
 }
@@ -6489,14 +6641,17 @@ function cerrarPorQue(){ const el=$('porqueBox'); if(el&&el.classList.contains('
 let HUELLAS=null, _huellaIdx=0, _huellaAcum=0;
 const _hm4=new THREE.Matrix4(), _hq=new THREE.Quaternion(), _hv=new THREE.Vector3(), _he=new THREE.Euler();
 function initHuellas(){
-  const geo=new THREE.PlaneGeometry(0.28*M*4, 0.5*M*4);   // parche ~0,21x0,38 u
+  /* ⚠ EN METROS. Estaba con un ×4 de más (parches de 1,1 m de ancho a 1,3 m del
+     eje): vistas en pantalla el 14-nov eran dos franjas MÁS ANCHAS que el
+     vehículo. Una oruga de UGV mide ~30 cm y va a 77 cm del centro. */
+  const geo=new THREE.PlaneGeometry(0.30*M, 0.66*M);   // 66 cm cada ~45: solapan y el rastro sale continuo, con el dibujo de la oruga
   const mat=new THREE.MeshBasicMaterial({ color:0x14100c, transparent:true, opacity:0.32,
     depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1 });
-  HUELLAS=new THREE.InstancedMesh(geo, mat, 700);
+  HUELLAS=new THREE.InstancedMesh(geo, mat, 1400);   // al ser más pequeñas, el doble para el mismo rastro (~300 m)
   HUELLAS.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   HUELLAS.count=0; HUELLAS.frustumCulled=false;
   _hm4.makeScale(0,0,0);
-  for(let i=0;i<700;i++) HUELLAS.setMatrixAt(i,_hm4);
+  for(let i=0;i<1400;i++) HUELLAS.setMatrixAt(i,_hm4);
   scene.add(HUELLAS);
 }
 function dejarHuellas(dt){
@@ -6504,25 +6659,25 @@ function dejarHuellas(dt){
   if(!HUELLAS) initHuellas();
   const paso=Math.abs(player.speed)*dt;
   _huellaAcum+=paso;
-  if(_huellaAcum<0.12) return;      // un par de parches cada ~0,6 m recorridos
+  if(_huellaAcum<0.085) return;     // un par de parches cada ~0,45 m: solapan y dibujan el dibujo de la oruga
   _huellaAcum=0;
   if(WX==='lluvia' && Math.random()<0.35) return;   // en barro la huella se encharca y se pierde a ratos
   const fX=Math.sin(player.yaw), fZ=Math.cos(player.yaw);
   const rX=Math.cos(player.yaw), rZ=-Math.sin(player.yaw);
   for(const lado of [1,-1]){
-    const x=player.pos.x - fX*0.35 + rX*lado*0.32*M*4;
-    const z=player.pos.z - fZ*0.35 + rZ*lado*0.32*M*4;
+    const x=player.pos.x - fX*1.2*M + rX*lado*0.77*M;
+    const z=player.pos.z - fZ*1.2*M + rZ*lado*0.77*M;
     const y=terrainHeight(x,z)+0.02;
     _he.set(-Math.PI/2, player.yaw, 0, 'YXZ'); _hq.setFromEuler(_he);
     _hm4.compose(_hv.set(x,y,z), _hq, new THREE.Vector3(1,1,1));
-    HUELLAS.setMatrixAt(_huellaIdx%700, _hm4);
+    HUELLAS.setMatrixAt(_huellaIdx%1400, _hm4);
     _huellaIdx++;
   }
-  HUELLAS.count=Math.min(700,_huellaIdx);
+  HUELLAS.count=Math.min(1400,_huellaIdx);
   HUELLAS.instanceMatrix.needsUpdate=true;
 }
 function limpiarHuellas(){ if(HUELLAS){ HUELLAS.count=0; _huellaIdx=0; _huellaAcum=0;
-  _hm4.makeScale(0,0,0); for(let i=0;i<700;i++) HUELLAS.setMatrixAt(i,_hm4);
+  _hm4.makeScale(0,0,0); for(let i=0;i<1400;i++) HUELLAS.setMatrixAt(i,_hm4);
   HUELLAS.instanceMatrix.needsUpdate=true; } }
 
 /* =====================================================================
@@ -6570,19 +6725,26 @@ function dibujarOSD(){
   drone.tVuelo=(drone.tVuelo||0);
   const mm=String(Math.floor(drone.tVuelo/60)).padStart(2,'0'), ss=String(Math.floor(drone.tVuelo%60)).padStart(2,'0');
   const rssi=Math.round(signal*99);
-  texto(volt.toFixed(1)+'V', W*0.03, H*0.95);
-  texto(((volt/6).toFixed(2))+'V/c', W*0.03, H*0.95-H/38);
-  texto(mm+':'+ss, W*0.97, H*0.95, 'right');
-  texto('RSSI '+rssi, W*0.97, H*0.07, 'right', rssi<40?'#ff9a4a':undefined);
-  texto(FALLAS.gps && !drone.acro ? 'ATTI · SIN GPS' : {facil:'GPS',angulo:'ANGL',acro:'ACRO'}[modoVuelo()], W*0.03, H*0.07, 'left', FALLAS.gps?'#ff9a4a':undefined);
+  /* ⚠ EL OSD TIENE SU SITIO. Visto en pantalla el 14-nov: sus textos caían
+     ENCIMA de la telemetría (arriba-izquierda), de los botones redondos, del
+     objetivo (arriba-derecha), de las barras y del radar. Ahora: modo, señal
+     y carga bajan en una columna bajo el bloque de arriba; altura y viento van
+     a la derecha de los botones; voltaje encima de las barras; crono y mAh a
+     la izquierda del radar. En píxeles donde el vecino mide en píxeles. */
+  const LN=H/38, oxI=24, oxB=Math.max(W*0.03,116), oxD=W-24, oxR=W-Math.max(W*0.03,136), oyT=Math.max(H*0.15,92);
+  texto(volt.toFixed(1)+'V', oxI, H*0.87);
+  texto(((volt/6).toFixed(2))+'V/c', oxI, H*0.87-LN);
+  texto(mm+':'+ss, oxR, H*0.955, 'right');
+  texto('RSSI '+rssi, oxI, oyT+LN, 'left', rssi<40?'#ff9a4a':undefined);
+  texto(FALLAS.gps && !drone.acro ? 'ATTI · SIN GPS' : {facil:'GPS',angulo:'ANGL',acro:'ACRO'}[modoVuelo()], oxI, oyT, 'left', FALLAS.gps?'#ff9a4a':undefined);
   /* NAVEGACIÓN, lo que trae a casa: altura sobre el suelo, velocidad,
      flecha y distancia al puesto, mAh gastados. La flecha se calcula con
      productos escalares contra los ejes del aparato (no con ángulos sueltos:
      la trampa de signos de la casa). */
   {
     const agl=Math.max(0,(drone.pos.y-terrainHeight(drone.pos.x,drone.pos.z))*MPU-((drone.suelo||0)*MPU));
-    texto('ALT '+Math.round(agl)+'m', W*0.03, H*0.50);
-    texto(Math.round(drone.vel.length()*MPU*3.6)+'km/h', W*0.97, H*0.50, 'right');
+    texto('ALT '+Math.round(agl)+'m', oxB, H*0.50);
+    texto(Math.round(drone.vel.length()*MPU*3.6)+'km/h', oxD, H*0.50, 'right');
     const casaO=drone.base||cmdPost;   // un casco vuelve a la orilla donde se botó
     const hx=casaO.x-drone.pos.x, hz=casaO.z-drone.pos.z, hd=Math.hypot(hx,hz)||1;
     /* en acro el yaw de Euler se voltea al ir invertido: el rumbo sale del
@@ -6598,7 +6760,7 @@ function dibujarOSD(){
     g.restore();
     texto('⌂ '+Math.round(hd*MPU)+'m', W/2, H*0.075+L*2.2, 'center');
     const CAP=(stats.drone.mah)||5000;   // coherente con los 20 min de bateria del juego
-    texto(Math.round((1-drone.batt)*CAP)+'mAh', W*0.97, H*0.95-H/38, 'right');
+    texto(Math.round((1-drone.batt)*CAP)+'mAh', oxR, H*0.955-LN, 'right');
     OSD_ULT.alt=Math.round(agl); OSD_ULT.casa_m=Math.round(hd*MPU); OSD_ULT.flecha_grados=Math.round(ang*180/Math.PI);
     /* el VIENTO en el OSD: hacia dónde empuja, relativo al morro, y cuánto.
        Un viento que no se ve es el que más enseña mal. */
@@ -6606,14 +6768,14 @@ function dibujarOSD(){
     if(wv>0.5){
       const wx=windVec.x/(windVec.length()||1), wz=windVec.z/(windVec.length()||1);
       const angW=Math.atan2(wx*rx+wz*rz, wx*fx+wz*fz);
-      const bx=W*0.03+H*0.012, by=H*0.50+H/28, Lw=H*0.016;
+      const bx=oxB+H*0.012, by=H*0.50+H/28, Lw=H*0.016;
       g.save(); g.translate(bx,by); g.rotate(angW); g.strokeStyle='#e8f4e8'; g.lineWidth=2;
       g.beginPath(); g.moveTo(0,Lw); g.lineTo(0,-Lw); g.moveTo(-Lw*0.5,-Lw*0.4); g.lineTo(0,-Lw); g.lineTo(Lw*0.5,-Lw*0.4); g.stroke(); g.restore();
       texto(Math.round(wv)+'m/s', bx+H*0.02, by+H*0.008);
       OSD_ULT.viento_ms=Math.round(wv); OSD_ULT.viento_rel_grados=Math.round(angW*180/Math.PI);
     }
   }
-  if(stats.carga&&stats.carga.id!=='ninguna') texto(stats.carga.tipo==='granada'?('GRAN x'+(drone.muni|0)):'CARGA', W*0.03, H*0.07+H/38);
+  if(stats.carga&&stats.carga.id!=='ninguna') texto(stats.carga.tipo==='granada'?('GRAN x'+(drone.muni|0)):'CARGA', oxI, oyT+LN*2);
   // avisos que PARPADEAN: el parpadeo es el lenguaje del OSD
   const blink=(missionTime%0.8)<0.45;
   let aviso=null, col='#ffd24a';
@@ -7705,7 +7867,8 @@ function updatePlayer(dt, inp){
     if(WX!=='niebla' && WX!=='lluvia' && !water.visible && player.dustT<=0
        && (Math.abs(player.speed)>0.5 || Math.abs(player.yawRate)>0.5)){
       player.dustT=0.09;
-      spawnDust(player.pos.x - fX*1.6*M*4 + (Math.random()-0.5)*0.5, groundY+0.15*M*4, player.pos.z - fZ*1.6*M*4 + (Math.random()-0.5)*0.5); }
+      /* (otro ×4 de más: nacía a 6,4 m de la popa y a 60 cm de alto) */
+      spawnDust(player.pos.x - fX*1.5*M + (Math.random()-0.5)*0.25, groundY+0.2*M, player.pos.z - fZ*1.5*M + (Math.random()-0.5)*0.25); }
     // torreta apunta según la vista, independiente de la inclinación del casco
     const ud=player.mesh.userData;
     ud.turret.rotation.set(0, player.view.yaw-player.yaw, 0);
@@ -7822,10 +7985,12 @@ function dispararPrincipal(dt, gatillo){
   rondaP++;
   if(ar.kind==='agl'){
     fireProjectile(from, dir, { speed:ar.pspeed, dmg:ar.dmg, splash:ar.splash, from:'player', color:0xffd27a, r:0.035, life:7, grav:CANNON_GRAV, kind:'granada40' });
-    fogonazo(from, dir, 0.9); SONIDO.canon(from, 0.55);
+    fogonazo(from, dir, 0.28); SONIDO.canon(from, 0.55);
   } else {
     fireProjectile(from, dir, { speed:ar.pspeed, dmg:ar.dmg, from:'player', kind:'bala', traza:(rondaP%TRAZA_CADA===0), life:2.4, r:0.1, grav:CANNON_GRAV });
-    fogonazo(from, dir, ar.dmg>5?0.95:0.75); SONIDO.ametralladora(from);
+    /* el fogonazo se diseñó para el cañón: con 0,75 era una bola de 1,6 m que,
+       con el bloom, tapaba el vehículo. Una 7,62 da una llama de un palmo. */
+    fogonazo(from, dir, ar.dmg>5?0.20:0.14); SONIDO.ametralladora(from);
     if(rondaP%3===0) vainas(from, dir);
   }
   if(rondaP%2===0){ const fl=new THREE.PointLight(0xffc070, 2.4, 14); fl.position.copy(from); scene.add(fl); effects.push({mesh:fl, t:0, life:0.05, kind:'light'}); }
@@ -9556,7 +9721,7 @@ function updateChips(){
   $('chipMode').className='chip '+(mode==='drone'?'hot':'');
   let w;
   if(mode==='drone') w = drone.kamikaze?'⚠ KAMIKAZE' : (stats.drone.armed?'CARGA EXPL.':'RECON/MARCA');
-  else w = stats.cannon.name.toUpperCase()+' · '+Math.floor(player.municion||0);
+  else w = armaCorta()+' · '+Math.floor(player.municion||0);
   $('chipWeap').textContent=w;
   $('chipWeap').className='chip '+((mode==='drone'&&drone.kamikaze)?'warn':'');
   $('reticle').classList.toggle('on', mode==='tank' && camMode!==2);
@@ -9695,7 +9860,7 @@ function updateHUD(dt){
   if(mode==='tank' && stats && stats.cannon){ _hudArmaT-=dt||0.016;
     if(_hudArmaT<=0){ _hudArmaT=0.2; const c=player.calor||0, mx=stats.cannon.municion||1, m=Math.floor(player.municion||0);
       const barra='▮'.repeat(Math.round(c*5))+'▯'.repeat(5-Math.round(Math.min(1,c)*5));
-      $('chipWeap').textContent=stats.cannon.name.toUpperCase()+' · '+m+' · CALOR '+barra+((player.atascoT||0)>0?' 🔥':'');
+      $('chipWeap').textContent=armaCorta()+' · '+m+' · '+barra+((player.atascoT||0)>0?' 🔥':'');
       $('chipWeap').className='chip '+(((player.atascoT||0)>0||c>0.8||m<mx*0.15)?'warn':''); } }
   // SEÑAL real (enlace por línea de vista)
   const bars=clamp(Math.round(signal*5+0.15),0,5);
@@ -9811,6 +9976,8 @@ function simulate(dt){
   F('fin');
 }
 let errCount=0, _bitaT=0, _hudArmaT=0;
+function armaCorta(){ return stats.cannon.name.replace('Ametralladora ','').replace('Lanzagranadas automático ','LG ').toUpperCase(); }   // "7,62 MM"
+
 /* =====================================================================
    MODO FOTO
    El juego ya se ve bien; lo que le faltaba era poder ENSEÑARLO. Congela la
