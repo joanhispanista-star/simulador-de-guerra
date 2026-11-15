@@ -941,6 +941,42 @@ Velocidrone, DJI, Zephyr, RealFlight, VBS4… y 70 brechas verificadas en el có
   físicos): reiniciarlo al desplegar y al salir del modo, o se arrastra de una prueba
   a otra y da avisos falsos.
 
+
+## 14-nov-2026: ametralladora, ratón, tanques naturales y una misión 1 que se entiende
+
+Pedido de Joan (3-oct, cerrado el 14-nov): «el control del dron está muy difícil, la
+misión 1 no es clara, los tanques disparan balas muy grandes, que sea ametralladora,
+usar el ratón, los tanques se movían como locos».
+
+- **Ametralladora en vez de cañón** (jugador, enemigos y aliados). El "cañón" tiraba
+  esferas de 2 m de diámetro con munición infinita. Ahora el arma principal es una
+  estación remota: 7,62 mm (750 cartuchos), 12,7 mm (400) o lanzagranadas de 40 mm
+  (96). Munición contada (se repone parado junto al MÁSTIL del puesto, que está a
+  37 m de la salida), el cañón se calienta (17 s de gatillo = bloqueo de 2,5 s; una
+  ráfaga de 8 tiros se enfría en 1,5 s), vainas, y el modelo ya no lleva el cañón
+  grande. Clic derecho = mira (FOV 60 → 22); el misil pasa a la E.
+- **Blindados enemigos con orugas de verdad**: 18 km/h de crucero y 10 en combate
+  (eran 32 de golpe), aceleran en ~3 s, giran 34 °/s y con más de 60° de error giran
+  parados, se quedan a ~200 m disparando en vez de embestir, e histéresis de parada.
+- **El dron se pilota con el ratón**: con el ratón tomado, mover a los lados gira
+  (200 px = 25°), arriba/abajo inclina la cámara, W/S avanza y A/D se desplaza de
+  lado. El ratón se toma en el clic de Desplegar. Sensibilidad e invertir Y en EMISORA.
+  Con teclado el giro bajó de 150 a 100 °/s.
+- **Misión 1 con instructor**. La causa real de «no es clara»: TODAS las misiones
+  arrancan en el dron (decisión de Joan, 15-ago) y la 1 decía «prueba del UGV». Ahora
+  el instructor enseña en ese orden (dron → F → conducir → disparar) con una flecha al
+  enemigo más cercano, y el briefing explica los dos vehículos.
+
+### Trampas nuevas
+- Antes de escribir un tutorial o un texto de misión: **mirar en qué vehículo arranca**
+  (`deployMission` acaba con `toggleDrone()`). El primer instructor solo hablaba del
+  blindado y no habría aparecido nunca.
+- Un límite que nunca salta no es un límite: el calor se enfriaba (14 %/s) más rápido
+  de lo que el gatillo lo calentaba (9 %/s). Medir el caso extremo, no solo el normal.
+- `IS_TOUCH` arranca en true si el equipo declara pantalla táctil y pasa a false con el
+  primer movimiento real de ratón: en las pruebas hay que despachar un `mousemove`.
+- Heredocs largos con comillas revientan en Git Bash: parches a archivo .py.
+
 ## Trampas que ya costaron tiempo
 
 - **La rama de este repo es `main`, no `master`.** Otros proyectos de Joan usan

@@ -428,6 +428,12 @@
     background:rgba(10,13,19,.97);border:1px solid var(--linea);border-radius:16px;
     box-shadow:0 24px 70px rgba(0,0,0,.7)}
   #porqueBox.on{display:block}
+  #coach{position:fixed;left:50%;top:calc(var(--sa-t) + 74px);transform:translateX(-50%);z-index:9;display:none;
+    max-width:min(560px,92vw);padding:9px 14px;background:rgba(10,13,19,.86);border:1px solid rgba(63,240,192,.45);
+    border-radius:12px;font-size:13.5px;line-height:1.45;color:var(--hueso);pointer-events:none;box-shadow:0 8px 26px rgba(0,0,0,.5)}
+  #coach.on{display:flex;gap:10px;align-items:center}
+  #coach b{color:var(--hud)}
+  #coachFlecha{display:none;font-size:20px;color:#ff5a4a;transition:transform .15s linear}
   #dvrBar{position:fixed;left:50%;bottom:calc(var(--sa-b) + 14px);transform:translateX(-50%);z-index:42;display:none;
     width:min(620px,94vw);padding:10px 14px;background:rgba(10,13,19,.88);border:1px solid var(--linea);border-radius:14px;text-align:center}
   #dvrBar.on{display:block}
@@ -600,6 +606,7 @@
     </div>
     <!-- La explicación de lo que está pasando, con los números de ese momento -->
     <div id="porqueBox"></div>
+    <div id="coach"><span id="coachFlecha">➤</span><span id="coachTxt"></span></div>
     <!-- REPETICION DEL VUELO -->
     <div id="dvrBar">
       <div class="dvrTit">🎞 REPETICIÓN DE TU VUELO <span id="dvrVel">×1</span> <span id="dvrT"></span></div>
@@ -660,6 +667,9 @@
       <div class="mFila"><label>Inclinación</label><input id="mUp" type="range" min="0" max="50" step="1"><span id="mUpv"></span></div>
       <div class="mFila"><label>Lente</label><select id="mLente"><option value="0">Recta</option><option value="0.12">Gran angular (suave)</option><option value="0.25">Ojo de pez</option></select></div>
       <div class="mFila"><label>Zona muerta</label><input id="mDz" type="range" min="0" max="0.12" step="0.005"><span id="mDzv"></span></div>
+      <h4 style="margin-top:14px">Ratón</h4>
+      <div class="mFila"><label>Sensibilidad</label><input id="mSens" type="range" min="0.3" max="3" step="0.1"><span id="mSensv"></span></div>
+      <div class="mFila"><label>Invertir Y</label><input id="mInvY" type="checkbox"><span style="width:auto;text-align:left;color:var(--gris)">mover el ratón hacia arriba mira hacia abajo</span></div>
       <h4 style="margin-top:14px">Simulación</h4>
       <div class="mFila"><label>Sin daño</label><input id="mDios" type="checkbox"><span style="width:auto;text-align:left;color:var(--gris)">los choques no rompen hélices (practicar sin castigo)</span></div>
       <p class="mNota">En ACRO la cámara va ATORNILLADA al chasis, inclinada hacia arriba como en un FPV real: a más inclinación, más rápido vuelas mirando al horizonte. Carreras 35-45°, freestyle 20-35°, cine 10-20°.</p>
@@ -938,7 +948,7 @@
         <div class="h-sec">Dron aéreo · munición merodeadora</div>
         <div class="kbd-help">
           <span><b>Móvil:</b> palanca IZQ vuela y gira · palanca DER sube/baja</span>
-          <span><kbd>W</kbd><kbd>S</kbd> adelante/atrás · <kbd>A</kbd><kbd>D</kbd> girar</span>
+          <span><kbd>W</kbd><kbd>S</kbd> adelante/atrás · <kbd>A</kbd><kbd>D</kbd> girar — con el <b>ratón tomado</b> (clic en la pantalla): el ratón gira y mueve la cámara, y <kbd>A</kbd><kbd>D</kbd> desplazan de lado</span>
           <span><kbd>Espacio</kbd> subir · <kbd>Shift</kbd> bajar</span>
           <span><kbd>Q</kbd><kbd>R</kbd> o <b>rueda del ratón</b>: inclinar la cámara (gimbal)</span>
           <span>La cámara <b>baja sola al subir</b>, para que veas la ciudad</span>
@@ -994,6 +1004,8 @@
       <div class="subtitle" id="brDesc"></div>
       <div class="h-sec">Objetivos</div>
       <div id="brObjs" style="font-size:13px;line-height:1.9"></div>
+      <div class="h-sec">Cómo se juega</div>
+      <div class="subtitle" id="brCtl" style="line-height:1.7"></div>
       <div class="h-sec">Tu máquina</div>
       <div class="subtitle" id="brLoadout" style="margin-bottom:14px"></div>
       <div class="row">
@@ -1132,7 +1144,7 @@ const M=1/MPU;                     // un metro, en unidades
 const SKEY='drones_v1';
 const MUDO_PRUEBAS=/[?&](dbg|mudo)(=|&|$)/.test(location.search);   // las pruebas no suenan (ver despertar)
 const store={ prog:{}, loadout:null, best:{}, env:{tod:'dia',wx:'despejado'}, vol:0.7,
-  mando:null, rates:{perfil:'clasico', uptilt:25, dz:0.03}, escuela:{}, bitacora:{facil:0,angulo:0,acro:0} };
+  mando:null, rates:{perfil:'clasico', uptilt:25, dz:0.03}, escuela:{}, bitacora:{facil:0,angulo:0,acro:0}, raton:{sens:1, invY:false} };
 function load(){ try{ const s=JSON.parse(localStorage.getItem(SKEY)||'{}');
   store.prog=s.prog||{}; store.loadout=s.loadout||null; store.best=s.best||{};
   store.vol=(typeof s.vol==='number')?s.vol:0.7;
@@ -1142,6 +1154,7 @@ function load(){ try{ const s=JSON.parse(localStorage.getItem(SKEY)||'{}');
   store.env=Object.assign({tod:'dia',wx:'despejado'}, s.env||{});
   store.mando=s.mando&&typeof s.mando==='object'?s.mando:null;          // calibración de la emisora
   store.escuela=s.escuela&&typeof s.escuela==='object'?s.escuela:{};      // mejor nota y medalla por lección
+  store.raton=Object.assign({sens:1, invY:false}, s.raton||{});
   store.bitacora=Object.assign({facil:0,angulo:0,acro:0}, s.bitacora||{}); // segundos de vuelo EN MOVIMIENTO por modo
   store.rates=Object.assign({perfil:'clasico', uptilt:25, dz:0.03}, s.rates||{}); }catch(e){} }
 function save(){ try{ localStorage.setItem(SKEY, JSON.stringify(store)); }catch(e){} }
@@ -1345,18 +1358,23 @@ const CATALOG={
     {id:'pesado', name:'Fortaleza',  cost:34, hp:180, turn:0.8, color:0x5f5a4e,
       kg:620, CdA:2.3, topeMec:32/3.6, note:'620 kg · reductora hasta 32 km/h. Aguanta, pero pesa'},
   ]},
-  canon:{ label:'Cañón principal', pick:[
-    {id:'rapido',   name:'Autocañón',     cost:14, dmg:16, reload:0.55, pspeed:170, splash:2.5, kg:84,  dB:0, note:'84 kg · cadencia alta'},
-    {id:'estandar', name:'Cañón 90mm',    cost:20, dmg:36, reload:1.25, pspeed:200, splash:5,   kg:210, dB:0, note:'210 kg · versátil'},
-    /* El cañón de riel necesita un pulso de corriente que un tren pequeño no
-       puede dar. No es un capricho: es la razón por la que hoy no hay railguns
-       en vehículos ligeros. */
-    {id:'riel',     name:'Cañón de riel', cost:32, dmg:80, reload:2.4,  pspeed:360, splash:6,   kg:300, dB:0, kWmin:28,
-      note:'300 kg · demoledor, pero pide un tren de 28 kW o más para cargar'},
+  /* ⚠ UN UGV DE 2,4 m NO LLEVA UN CAÑÓN DE 90 mm. Los vehículos terrestres no
+     tripulados reales (THeMIS, Ripsaw, los ucranianos) montan una ESTACIÓN DE
+     ARMAS REMOTA con ametralladora, a veces un lanzagranadas de 40 mm o un
+     misil. El cañón disparaba esferas de 2 m de diámetro y munición infinita
+     (reporte de Joan, 3-oct). Ahora: munición contada, el cañón de la
+     ametralladora SE CALIENTA (se dispara en ráfagas cortas, como de verdad) y
+     se municiona volviendo al puesto. */
+  canon:{ label:'Arma principal (estación remota)', pick:[
+    {id:'mg762', name:'Ametralladora 7,62 mm', cost:10, kind:'mg', rpm:700, dmg:3.4, pspeed:165, splash:0, municion:750,
+      calorTiro:1/72, reload:60/700, kg:60, dB:0, note:'60 kg con 750 cartuchos · la de casi todos los UGV: ligera y con mucha munición'},
+    {id:'mg127', name:'Ametralladora 12,7 mm', cost:18, kind:'mg', rpm:550, dmg:7.0, pspeed:170, splash:0, municion:400,
+      calorTiro:1/51, reload:60/550, kg:120, dB:0, note:'120 kg con 400 cartuchos · perfora el blindaje ligero de otro UGV'},
+    {id:'agl40', name:'Lanzagranadas automático 40 mm', cost:26, kind:'agl', rpm:340, dmg:15, pspeed:46, splash:3, municion:96,
+      calorTiro:1/38, reload:60/340, kg:150, dB:0, note:'150 kg con 96 granadas · tiro curvo por encima de la cobertura'},
   ]},
   secundaria:{ label:'Arma secundaria', pick:[
     {id:'ninguna', name:'Ninguna', cost:0, kind:'none', kg:0, note:'0 kg'},
-    {id:'mg',      name:'Ametralladora',   cost:12, kind:'mg', dps:26, range:70, kg:32, note:'32 kg · fuego sostenido'},
     {id:'misil',   name:'Misiles guiados', cost:26, kind:'missile', dmg:55, reload:2.2, kg:70, note:'70 kg · persiguen al blanco'},
   ]},
   blindaje:{ label:'Blindaje', pick:[
@@ -1456,7 +1474,7 @@ const AI_LVL={
   vet:{name:'Veterano', det:125, reload:1.6, disp:0.05, lead:0.5, hp:45},
   eli:{name:'Élite',    det:160, reload:1.1, disp:0.02, lead:1.0, hp:55},
 };
-const DEFAULT_LOADOUT={chasis:'medio',canon:'estandar',secundaria:'mg',blindaje:'placas',tren:'e15',energia:'lipo',dron:'recon',carga:'ninguna',aliados:'duo'};
+const DEFAULT_LOADOUT={chasis:'medio',canon:'mg762',secundaria:'misil',blindaje:'placas',tren:'e15',energia:'lipo',dron:'recon',carga:'ninguna',aliados:'duo'};
 const BUDGET=120;
 function partOf(slot,id){ return CATALOG[slot].pick.find(p=>p.id===id)||CATALOG[slot].pick[0]; }
 function loadoutCost(l){ let c=0; for(const s in CATALOG) c+=partOf(s,l[s]).cost; return c; }
@@ -1605,9 +1623,9 @@ function derivedStats(l){
    MISIONES
    ===================================================================== */
 const MISSIONS=[
-  { id:'m1', biome:'desierto', name:'Primer contacto', diff:1,
-    desc:'Prueba de campo del UGV. Neutraliza la patrulla enemiga en el desierto.',
-    enemies:[{t:'tank',n:3}], objs:[{type:'destroy',tag:'enemy',n:3,text:'Destruye la patrulla (3)'}] },
+  { id:'m1', biome:'desierto', name:'Primer contacto', diff:1, tutorial:true,
+    desc:'Tu primera salida. Empiezas en el aire, pilotando el dron: con él localizas una patrulla de tres vehículos enemigos que cruza el desierto. Luego vuelves al blindado (un vehículo terrestre no tripulado) y la neutralizas con su ametralladora. Un instructor te guía paso a paso en pantalla.',
+    enemies:[{t:'tank',n:3}], objs:[{type:'destroy',tag:'enemy',n:3,text:'Destruye la patrulla: 3 vehículos (puntos rojos del radar)'}] },
   { id:'m2', biome:'desierto', name:'Puesto avanzado', diff:1,
     desc:'Hay torretas defendiendo un punto. Ábrete paso y llega a la zona de extracción.',
     enemies:[{t:'turret',n:3},{t:'tank',n:2}], objs:[
@@ -4171,15 +4189,26 @@ function buildVehicle(opt){
     new THREE.MeshStandardMaterial({color:opt.led||0x3ff0c0, emissive:opt.led||0x3ff0c0, emissiveIntensity:1.8}));
   led.position.set(0,0.78,-1.0); turret.add(led);
 
-  /* ---------- CAÑÓN ---------- */
+  /* ---------- AMETRALLADORA PESADA (en el lugar del viejo cañón) ----------
+     Cajón de mecanismos, cañón fino con camisa perforada de refrigeración y
+     apagallamas, y caja de munición al lado: la silueta de una 12,7 mm sobre
+     su montaje. Con lanzagranadas (opt.arma==='agl') el cañón es corto y
+     grueso. Claves de geometría NUEVAS: la caché GEO devolvería el cañón viejo. */
   const barrelPiv=new THREE.Group(); barrelPiv.position.set(0,0.3,0.9);
   const B=new Ensamblador();
-  B.p(geo('canon',   ()=>new THREE.CylinderGeometry(0.15,0.19,3.2,10)), darkM, [0,0,1.6], [Math.PI/2,0,0]);
-  B.p(geo('manguito',()=>new THREE.CylinderGeometry(0.23,0.23,1.5,10)), accentM,[0,0,1.15],[Math.PI/2,0,0]);
-  B.p(geo('abraz',   ()=>new THREE.CylinderGeometry(0.25,0.25,0.09,10)), metalM, [0,0,1.9], [Math.PI/2,0,0]);
-  B.p(geo('freno',   ()=>new THREE.CylinderGeometry(0.25,0.22,0.55,10)), darkM,  [0,0,3.32],[Math.PI/2,0,0]);
-  const ranura=geo('ranura', ()=>new THREE.BoxGeometry(0.54,0.09,0.16));
-  for(const rz of [3.2,3.42]) B.p(ranura, gomaM, [0,0,rz]);
+  const agl=opt.arma==='agl';
+  B.p(geo('hmgCajon', ()=>new THREE.BoxGeometry(0.32,0.3,0.7)), darkM, [0,0.02,0.2]);
+  B.p(geo('hmgTapa',  ()=>new THREE.BoxGeometry(0.26,0.05,0.5)), metalM, [0,0.19,0.22]);
+  B.p(geo('hmgCaja',  ()=>new THREE.BoxGeometry(0.3,0.32,0.42)), accentM, [-0.34,-0.02,0.12]);
+  B.p(geo('hmgCinta', ()=>new THREE.BoxGeometry(0.16,0.05,0.12)), cobreOscM(), [-0.17,0.08,0.18]);
+  if(agl){
+    B.p(geo('aglCanon', ()=>new THREE.CylinderGeometry(0.11,0.12,0.9,12)), darkM, [0,0.02,1.0], [Math.PI/2,0,0]);
+    B.p(geo('aglBoca',  ()=>new THREE.CylinderGeometry(0.14,0.13,0.12,12)), metalM, [0,0.02,1.48], [Math.PI/2,0,0]);
+  } else {
+    B.p(geo('hmgCamisa',()=>new THREE.CylinderGeometry(0.085,0.085,0.75,12)), metalM, [0,0.02,0.9], [Math.PI/2,0,0]);
+    B.p(geo('hmgCanon', ()=>new THREE.CylinderGeometry(0.045,0.05,1.45,10)), darkM, [0,0.02,1.25], [Math.PI/2,0,0]);
+    B.p(geo('hmgApaga', ()=>new THREE.CylinderGeometry(0.07,0.055,0.18,10)), darkM, [0,0.02,2.0], [Math.PI/2,0,0]);
+  }
   B.volcar(barrelPiv, true);
   turret.add(barrelPiv);
 
@@ -4201,9 +4230,12 @@ function buildVehicle(opt){
   g.add(turret);
   g.scale.setScalar(ESC_UGV);          // 2,4 m de largo, como un UGV de verdad
   // barrelLen se usa en coordenadas de MUNDO, asi que va escalado a mano
-  g.userData={turret, barrelPiv, barrelLen:3.6*ESC_UGV, rws, mgBoca:new THREE.Vector3(0,0.32,1.5), led};
+  // barrelLen: de la base del montaje a la boca (2,1 con ametralladora, 1,6 con lanzagranadas)
+  g.userData={turret, barrelPiv, barrelLen:(opt.arma==='agl'?1.6:2.1)*ESC_UGV, rws, mgBoca:new THREE.Vector3(0,0.32,1.5), led};
   return g;
 }
+let _cobreOsc=null;
+function cobreOscM(){ return _cobreOsc||(_cobreOsc=new THREE.MeshStandardMaterial({color:0x8a6a2a, roughness:0.5, metalness:0.7})); }
 
 /* =====================================================================
    DRON FPV DE COMBATE
@@ -4621,6 +4653,8 @@ function updateEffects(dt){
     if(k>=1){ scene.remove(e.mesh); if(e.mesh.geometry)e.mesh.geometry.dispose(); if(e.mesh.material)e.mesh.material.dispose(); effects.splice(i,1); continue; }
     if(e.kind==='boom'){ const s=e.size*(0.3+k*1.1); e.mesh.scale.setScalar(s); e.mesh.material.opacity=1-k; e.mesh.material.color.setRGB(1, 0.6-0.5*k, 0.2-0.2*k); }
     else if(e.kind==='smoke'){ e.mesh.scale.setScalar(e.size*(0.4+k)); e.mesh.material.opacity=0.7*(1-k); e.mesh.position.y+=dt*3; }
+    else if(e.kind==='vaina'){ const u=e.mesh.userData.vel; u.y-=9.81*M*dt; e.mesh.position.addScaledVector(u,dt); e.mesh.rotation.x+=dt*25;
+      const gy=terrainHeight(e.mesh.position.x,e.mesh.position.z); if(e.mesh.position.y<gy){ e.mesh.position.y=gy; u.set(0,0,0); } }
     else if(e.kind==='espuma'){ e.mesh.scale.setScalar(e.size*(0.4+k*1.2)); e.mesh.material.opacity=(e.mesh.material.opacity>0?1:1)*0.55*(1-k); }
     else if(e.kind==='puff'){ e.mesh.scale.setScalar(e.size*(0.3+k*1.3)); e.mesh.material.opacity=0.75*(1-k*k); e.mesh.position.y+=e.rise*dt; e.mesh.material.rotation+=dt*0.4; }
     else if(e.kind==='ring'){ const s=e.size*(0.3+k*1.5); e.mesh.scale.setScalar(s); e.mesh.material.opacity=0.7*(1-k*k); }
@@ -4802,7 +4836,8 @@ function updateProjectiles(dt){
         if(hit.target){ const r=penetration(p, hit.target.pos);
           if(r.rico){ if(TIRO_DBG&&p.dbg)TIRO_DBG.rebote++; spawnSpark(hit.p, p.vel); } else { if(TIRO_DBG&&p.dbg)TIRO_DBG.penetra++; damageEnemy(hit.target, r.dmg); } }
         else if(hit.player){ const r=penetration(p, player.pos);
-          if(r.rico){ spawnSpark(hit.p, p.vel); player.detected=true; player.detTimer=3; feed('◇ Rebote en el blindaje','good'); }
+          if(r.rico){ spawnSpark(hit.p, p.vel); player.detected=true; player.detTimer=3;
+            if((player._reboteT||0)<missionTime-2.5){ player._reboteT=missionTime; feed('◇ Rebote en el blindaje','good'); } }
           else damagePlayer(r.dmg); }
         else if(hit.dron){ damageDrone(p.dmg); }
         else if(hit.ally){ damageAlly(hit.ally, p.dmg); }
@@ -5444,7 +5479,37 @@ function moverUnidad(e, orden, dt){
     return;
   }
   // ---------- TERRESTRE (blindado / torreta / perro robot) ----------
-  if(e.mobile && orden.ir){
+  if(e.mobile && !e.perro){
+    /* ⚠ UN BLINDADO NO SE MUEVE COMO UN CURSOR (reporte de Joan: "se movían como
+       locos"). Antes arrancaba y frenaba de golpe a 32 km/h, giraba sin perder
+       velocidad, embestía hasta 5 m del jugador y, con el blanco moviéndose,
+       arrancaba y paraba sin parar. Ahora, como un vehículo de orugas:
+         · 18 km/h de crucero y 10 en combate (un UGV real de 1 t, campo a través)
+         · acelera en ~3 s y frena en ~1,5 s
+         · gira como mucho 34 °/s, y con más de 60° de error gira PARADO
+           (giro neutro de orugas) antes de avanzar
+         · con el blanco a la vista se queda a ~200 m (40 u) y dispara: no embiste
+         · histéresis: para a 5 m del punto y no vuelve a arrancar hasta 10 m */
+    let vObj=0, rumbo=e.yaw;
+    if(orden.ir){
+      const dx=orden.ir.x-e.pos.x, dz=orden.ir.z-e.pos.z, L=Math.hypot(dx,dz);
+      const llegada=(e.parado?10:5)*M;
+      const dB = mirar ? Math.hypot(mirar.x-e.pos.x, mirar.z-e.pos.z) : 1e9;
+      if(mirar && dB < 40){ vObj=0; rumbo=Math.atan2(mirar.x-e.pos.x, mirar.z-e.pos.z); }   // posición de tiro
+      else if(L>llegada){ rumbo=Math.atan2(dx,dz); vObj=(mirar?0.55:0.95)*(orden.prisa||1); }
+    }
+    e.parado = vObj===0;
+    const err=angDiff(rumbo, e.yaw), giroMax=0.6*dt;
+    e.yaw += clamp(err, -giroMax, giroMax);
+    const vRumbo = Math.abs(err)>1.05 ? 0 : vObj*Math.max(0,Math.cos(err));
+    e.spd = damp(e.spd||0, vRumbo, vRumbo>(e.spd||0)?0.9:2.2, dt);
+    if(e.spd>0.01){
+      e.vel.set(Math.sin(e.yaw)*e.spd, 0, Math.cos(e.yaw)*e.spd);
+      e.pos.addScaledVector(e.vel, dt);
+      e.pos.x=clamp(e.pos.x,-HALF+6,HALF-6); e.pos.z=clamp(e.pos.z,-HALF+6,HALF-6);
+      resolveColliders(e.pos, 1.3*M);
+    } else e.vel.set(0,0,0);
+  } else if(e.mobile && orden.ir){
     const dx=orden.ir.x-e.pos.x, dz=orden.ir.z-e.pos.z, L=Math.hypot(dx,dz);
     const cerca=(e.perro?2:5)*M;
     if(L>cerca){
@@ -5463,7 +5528,7 @@ function moverUnidad(e, orden, dt){
   } else e.vel.set(0,0,0);
   e.pos.y=damp(e.pos.y, terrainHeight(e.pos.x,e.pos.z)+(e.perro?PERRO_ALTO:0), 12, dt);
   e.mesh.position.copy(e.pos);
-  if(e.mobile){ e.mesh.rotation.y=e.yaw; if(!e.perro) alignToGround(e.mesh, e.pos, e.yaw, 6, dt); }
+  if(e.mobile){ e.mesh.rotation.y=e.yaw; if(!e.perro) alignToGround(e.mesh, e.pos, e.yaw, 4, dt); }
   // el perro no tiene torreta: apunta con el cuerpo, y camina
   if(e.perro){
     if(mirar) e.yaw=angLerp(e.yaw, Math.atan2(mirar.x-e.pos.x, mirar.z-e.pos.z), 4.5*dt);
@@ -5481,7 +5546,9 @@ function moverUnidad(e, orden, dt){
       if(Math.abs(angDiff(ia.scan, e.yaw))>1.25) ia.scanDir*=-1;
       deseado=ia.scan;
     }
-    e.aim=angLerp(e.aim, deseado, 2.6*dt);
+    /* servo de torreta: velocidad máxima ~60 °/s (una estación remota real
+       ronda 60-90 °/s), sin el tirón del lerp proporcional */
+    { const er=angDiff(deseado, e.aim), mx=1.05*dt; e.aim+=clamp(er*3*dt, -mx, mx); }
     ud.turret.rotation.y=e.aim-(e.mobile? e.mesh.rotation.y:0);
     if(mirar){ const pitch=clamp(Math.atan2(mirar.y-e.pos.y+1.2, Math.hypot(mirar.x-e.pos.x,mirar.z-e.pos.z)), -0.3,0.4);
       e.aimPitch=damp(e.aimPitch,-pitch,5,dt); }
@@ -5510,14 +5577,23 @@ function moverUnidad(e, orden, dt){
       SONIDO.rifle(boca);
       return;
     }
-    e.reload=1.6+Math.random()*1.1; gastarMunicion(e);
-    const muzzle=e.pos.clone().setY(e.pos.y+1.2*M);
-    const d=_toP.copy(mirar).sub(e.pos).normalize(), disp=disp0;
+    /* ⚠ RÁFAGAS DE AMETRALLADORA, no cañonazos (reporte de Joan): el blindado
+       enemigo es otro UGV con estación remota, y la torreta un nido de 12,7 mm.
+       Ráfagas de 6-7 tiros con pausas de 1,4-2,7 s; el daño medio por segundo
+       quedó igual que el del cañón viejo, pero ahora se puede esquivar la
+       ráfaga y se ve de dónde viene (trazadoras). */
+    const torre=e.tag==='turret', largo=torre?7:6;
+    e.rafaga=(e.rafaga||0)+1;
+    const finRafaga=e.rafaga%largo===0;
+    e.reload = finRafaga ? 1.4+Math.random()*1.3 : 60/(torre?550:650);
+    if(finRafaga) gastarMunicion(e);
+    const muzzle=e.pos.clone().setY(e.pos.y+(torre?1.2:0.95)*M);
+    const d=_toP.copy(mirar).sub(muzzle).normalize(), disp=disp0*(1+(e.rafaga%largo)*0.12);
     d.x+=(Math.random()-0.5)*disp; d.y+=(Math.random()-0.5)*disp*0.6; d.z+=(Math.random()-0.5)*disp; d.normalize();
-    muzzle.addScaledVector(d, 1.6*M);
-    fireProjectile(muzzle, d, {speed:150, dmg:e.tag==='turret'?14:12, from:'enemy', color:0xff6a4a, splash:2, life:3});
-    fogonazo(muzzle, d, 1.5);
-    SONIDO.canon(muzzle, 0.85);
+    muzzle.addScaledVector(d, 1.0*M);
+    fireProjectile(muzzle, d, {speed:MG_VELOCIDAD, dmg:torre?3.6:2.6, from:'enemy', kind:'bala', traza:(e.rafaga%3===0), life:2.4, grav:CANNON_GRAV});
+    fogonazo(muzzle, d, 0.75);
+    SONIDO.ametralladora(muzzle);
   }
 }
 function alignToGround(mesh, pos, yaw, l, dt){
@@ -5669,15 +5745,21 @@ function moverAliado(a, orden, dt){
     return;
   }
   if(orden.fuego && orden.mirar && a.reload<=0){
-    a.reload=a.L.reload;
-    if(a.ia) a.ia.gun.municion=Math.max(0, a.ia.gun.municion-1);
-    const dist=Math.hypot(orden.mirar.x-a.pos.x, orden.mirar.z-a.pos.z), tt=dist/160;
+    /* ráfaga de 6 tiros a 650 por minuto y luego la pausa de su nivel: el mismo
+       daño por ciclo que el cañonazo de antes (16), repartido en balas */
+    a.rafaga=(a.rafaga||0)+1;
+    const finR=a.rafaga%6===0;
+    a.reload = finR ? a.L.reload : 60/650;
+    if(finR && a.ia) a.ia.gun.municion=Math.max(0, a.ia.gun.municion-1);
+    const dist=Math.hypot(orden.mirar.x-a.pos.x, orden.mirar.z-a.pos.z), tt=dist/MG_VELOCIDAD;
     _al.copy(orden.mirar);
     const t=a.ia.blanco; if(t && t.vel) _al.addScaledVector(t.vel, tt*a.L.lead);   // anticipa el movimiento
     _al.y+=1;
     const d=_al.sub(a.pos).normalize(), disp=a.L.disp;
     d.x+=(Math.random()-0.5)*disp; d.y+=(Math.random()-0.5)*disp; d.z+=(Math.random()-0.5)*disp; d.normalize();
-    fireProjectile(a.pos.clone(), d, {speed:160, dmg:16, splash:2, from:'player', color:0x8be0ff, r:0.3, life:3});
+    const bocaA=a.pos.clone().addScaledVector(d, 0.8*M);
+    fireProjectile(bocaA, d, {speed:MG_VELOCIDAD, dmg:2.7, from:'player', kind:'bala', traza:(a.rafaga%3===0), life:2.4, grav:CANNON_GRAV, color:0x8be0ff});
+    fogonazo(bocaA, d, 0.6); SONIDO.ametralladora(bocaA);
   }
 }
 
@@ -5753,6 +5835,9 @@ addEventListener('mousemove', e=>{ if(e.movementX||e.movementY) setModoEntrada(f
 addEventListener('keydown', ()=>setModoEntrada(false));
 function avisoRaton(){
   const el=$('mouseHint'); if(!el) return;
+  el.innerHTML = (mode==='drone')
+    ? '🖱️ Haz <b>clic</b> para <b>pilotar con el ratón</b> (girar y mover la cámara)'
+    : '🖱️ Haz <b>clic</b> para apuntar con el ratón · luego <b>clic = disparo</b>';
   el.classList.toggle('on', !!(playing && !paused && !IS_TOUCH && !pointerLocked));
 }
 const keys={};
@@ -5804,13 +5889,25 @@ addEventListener('wheel', e=>{
 /* ratón: pointer lock para apuntar */
 let pointerLocked=false, mouseFire=false, mouseSec=false;
 // suelta TODO lo que esté pulsado; la usan blur y visibilitychange
-function soltarEntradas(){ for(const k in keys) delete keys[k]; mouseFire=false; mouseSec=false; }
+function soltarEntradas(){ for(const k in keys) delete keys[k]; mouseFire=false; mouseSec=false;
+  if(typeof RATON!=='undefined'){ RATON.zoom=false; RATON.dx=RATON.dy=0; } }
 const cvs=$('c');
 document.addEventListener('pointerlockchange',()=>{ pointerLocked=(document.pointerLockElement===cvs); avisoRaton(); });
-addEventListener('mousemove',e=>{ if(!pointerLocked) return; const s=0.0024;
+/* ⚠ EL DRON SE PILOTA CON EL RATÓN, como cualquier juego de PC (reporte de
+   Joan, 3-oct: "el control del dron está muy difícil"). Antes el ratón solo
+   apuntaba la torreta del blindado y en el dron no hacía nada: se pilotaba con
+   A/D girando a 150 °/s. Ahora, con el ratón tomado y en el dron: mover el
+   ratón a los lados GIRA, arriba/abajo INCLINA LA CÁMARA, W/S avanza y A/D se
+   desplaza de lado. Los movimientos se acumulan aquí y readInput los gasta. */
+const RATON={ dx:0, dy:0, zoom:false };
+addEventListener('mousemove',e=>{ if(!pointerLocked) return;
+  const sens=(store.raton&&store.raton.sens)||1, inv=(store.raton&&store.raton.invY)?-1:1;
+  let s=0.0024*sens;
   if(foto.on){   // en modo foto la cámara es libre: sin topes de torreta
-    foto.yaw -= e.movementX*s; foto.pitch=clamp(foto.pitch - e.movementY*s, -1.5, 1.5); return; }
-  player.view.yaw -= e.movementX*s; player.view.pitch=clamp(player.view.pitch - e.movementY*s, -0.5, 0.35); });
+    foto.yaw -= e.movementX*s; foto.pitch=clamp(foto.pitch - e.movementY*s*inv, -1.5, 1.5); return; }
+  if(mode==='drone' && drone.active && droneCam!==1){ RATON.dx+=e.movementX; RATON.dy+=e.movementY*inv; return; }
+  if(RATON.zoom) s*=camera.fov/60;                     // con la mira, el pulso fino
+  player.view.yaw -= e.movementX*s; player.view.pitch=clamp(player.view.pitch - e.movementY*s*inv, -0.5, 0.35); });
 /* En computador: el 1er clic toma el control del ratón (y NO gasta un disparo);
    a partir de ahí, clic izquierdo = disparar, clic derecho = 2ª arma. */
 addEventListener('mousedown',e=>{
@@ -5820,9 +5917,11 @@ addEventListener('mousedown',e=>{
     if(e.button===0 && cvs.requestPointerLock){ cvs.requestPointerLock(); return; }
   }
   if(e.button===0) mouseFire=true;
-  if(e.button===2) mouseSec=true;
+  /* clic derecho: en el blindado es la MIRA (zoom), como en cualquier juego de
+     tiro; el misil pasa a la tecla E. En el dron sigue siendo la 2.ª acción. */
+  if(e.button===2){ if(mode==='tank') RATON.zoom=true; else mouseSec=true; }
 });
-addEventListener('mouseup',e=>{ if(e.button===0)mouseFire=false; if(e.button===2)mouseSec=false; });
+addEventListener('mouseup',e=>{ if(e.button===0)mouseFire=false; if(e.button===2){ mouseSec=false; RATON.zoom=false; } });
 addEventListener('contextmenu',e=>{ if(playing)e.preventDefault(); });
 
 /* táctil: dos palancas */
@@ -6110,7 +6209,7 @@ function mostrarControles(){
   el.innerHTML='<div class="tt">'+(facial?'🧑‍✈️ PILOTO FACIAL':'CONTROLES DEL DRON')+'</div>'+
     (facial
       ? 'Cabeza a los lados → <b>girar</b><br>Mirar abajo → <b>avanzar</b> · arriba → <b>retroceder</b><br><b>ESPACIO</b> subir · <b>SHIFT</b> bajar · 💋 disparar<br><b>G</b> o clic en la diana → recentrar<br><b>H</b> → espejo (si gira al revés)'
-      : '<b>W</b> adelante · <b>S</b> atrás<br><b>A</b>/<b>D</b> girar<br><b>ESPACIO</b> subir · <b>SHIFT</b> bajar<br><b>R</b>/<b>Q</b> cámara arriba/abajo<br><b>B</b> modo (fácil·ángulo·acro) · <b>X</b> reintentar · <b>C</b> vista · <b>F</b> recoger');
+      : (pointerLocked?'🖱 <b>Ratón</b> gira el dron y mueve la cámara<br><b>W</b>/<b>S</b> avanza · <b>A</b>/<b>D</b> de lado<br>':'<b>W</b> adelante · <b>S</b> atrás · <b>A</b>/<b>D</b> girar<br>🖱 <b>clic</b> en la pantalla: pilotar con ratón<br>')+'<b>ESPACIO</b> subir · <b>SHIFT</b> bajar<br><b>R</b>/<b>Q</b> cámara arriba/abajo<br><b>B</b> modo (fácil·ángulo·acro) · <b>X</b> reintentar · <b>C</b> vista · <b>F</b> recoger');
   el.classList.add('on');
   clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('on'), 9000);
 }
@@ -6258,7 +6357,7 @@ function gazeFino(){
    COMANDOS DE VOZ (Web Speech API) · "desplegar dron", "fuego"…
    ===================================================================== */
 const voice={ on:false, rec:null };
-function voiceFire(){ if(mode==='tank' && player.alive && stats && player.reload<=0){ firePlayerCannon(); player.reload=stats.cannon.reload; } }
+function voiceFire(){ if(mode==='tank' && player.alive && stats){ mouseFire=true; setTimeout(()=>{ mouseFire=false; }, 450); } }   // una ráfaga corta
 function handleVoice(raw){
   const t=raw.toLowerCase().trim();
   if(/(desplegar|desplega|saca|lanza|activa).*(dron|drone)|^dron|^drone|al aire/.test(t)){ if(mode!=='drone') toggleDrone(); }
@@ -6850,6 +6949,7 @@ function sincronizarRatesUI(){
   $('mUp').value=r.uptilt; $('mUpv').textContent=r.uptilt+'°';
   $('mDz').value=r.dz; $('mDzv').textContent=Math.round(r.dz*100)+'%';
   $('mDios').checked=!!store.env.sinDano;
+  $('mSens').value=store.raton.sens; $('mSensv').textContent=(+store.raton.sens).toFixed(1)+'×'; $('mInvY').checked=!!store.raton.invY;
   $('mLente').value=String(store.rates.lente??0.12);
   pintarCurva();
 }
@@ -6899,6 +6999,8 @@ function cablearMando(){
   $('mUp').oninput=()=>{ store.rates.uptilt=+$('mUp').value; save(); sincronizarRatesUI(); };
   $('mDz').oninput=()=>{ store.rates.dz=+$('mDz').value; save(); sincronizarRatesUI(); };
   $('mDios').onchange=()=>{ store.env.sinDano=!!$('mDios').checked; save(); };
+  $('mSens').oninput=()=>{ store.raton.sens=+$('mSens').value; save(); $('mSensv').textContent=store.raton.sens.toFixed(1)+'×'; };
+  $('mInvY').onchange=()=>{ store.raton.invY=!!$('mInvY').checked; save(); };
   $('mLente').onchange=()=>{ store.rates.lente=+$('mLente').value; save(); };
   addEventListener('gamepadconnected', e=>{
     feed('🎮 '+((e.gamepad&&e.gamepad.id)||'Mando').slice(0,40)+' conectado'+(store.mando?'':' — calíbralo en EMISORA'),'good'); });
@@ -7275,8 +7377,74 @@ function instrRafaga(){
   if($('iAvisar').checked) feed('💨 Ráfaga','bad');
 }
 
+/* =====================================================================
+   🧑‍🏫 EL INSTRUCTOR DE LA MISIÓN 1
+   ---------------------------------------------------------------------
+   Joan: "la misión 1 no es muy clara". Era un objetivo ("destruye la
+   patrulla") sin decir cómo, dónde ni con qué. Ahora la primera misión
+   enseña en orden, y cada paso avanza solo cuando lo haces de verdad:
+   tomar el ratón → conducir → disparar una ráfaga → buscar la patrulla
+   en el radar (con una flecha hacia el enemigo más cercano) → ráfagas
+   cortas → cuántos quedan. */
+/* ⚠ LA MISIÓN ARRANCA EN EL DRON (decisión de Joan, 15-ago), así que el
+   instructor enseña en ese orden: pilotar el dron con el ratón y localizar la
+   patrulla → volver al blindado con F → conducir → disparar. La primera
+   versión solo hablaba del blindado y no habría aparecido nunca: la misión
+   decía "prueba del UGV" y soltaba al jugador en el aire sin una palabra.
+   Si el jugador cambia de vehículo antes de tiempo, el instructor lo sigue. */
+const TUTO={ paso:-1, inicio:null, rondas0:0 };
+const TUTO_DRON=['d1','d2','d3'], TUTO_TANQUE=['t1','t2','t3','t4'];
+function tutorialIniciar(){ TUTO.paso='d1'; TUTO.inicio=null; TUTO.rondas0=rondaP; pintarCoach(); }
+function tutorialParar(){ TUTO.paso=-1; const el=$('coach'); if(el) el.classList.remove('on'); }
+function pintarCoach(){
+  const el=$('coach'); if(!el) return;
+  if(TUTO.paso===-1 || !playing){ el.classList.remove('on'); return; }
+  const vivos=enemies.filter(e=>e.alive && !e.jammer).length;
+  const raton = (!IS_TOUCH && !pointerLocked) ? '🖱 <b>Haz clic en la pantalla</b> para tomar el ratón. ' : '';
+  const T={
+    d1: raton+'Estás pilotando el <b>DRON</b>. Mueve el <b>ratón</b> para girar y mirar; <b>W</b> avanza, <b>S</b> retrocede, <b>A/D</b> de lado, <b>Espacio</b> sube y <b>Shift</b> baja. Vuela unos metros.',
+    d2: 'Busca la patrulla: son los <b>puntos rojos del RADAR</b> (abajo a la derecha). Acércate con el dron — la flecha roja señala el vehículo más cercano.',
+    d3: 'Ya sabes dónde están. Pulsa <b>F</b> para volver al <b>blindado</b> (el dron regresa solo).',
+    t1: raton+'Ahora conduces el <b>blindado</b>: <b>W</b> avanza, <b>S</b> retrocede, <b>A/D</b> giran, y el <b>ratón</b> apunta la ametralladora. Avanza unos metros.',
+    t2: '<b>Dispara una ráfaga corta</b> con el clic izquierdo.',
+    t3: 'Ve hacia la patrulla (flecha roja). <b>Ráfagas cortas</b> de 5 a 8 tiros: si mantienes el gatillo, el cañón se calienta y se bloquea. <b>Clic derecho</b> = mira.',
+    t4: '¡Uno menos! Quedan <b>'+vivos+'</b>. Sin munición: vuelve al puesto (punto azul) y espera parado. <b>F</b> lanza el dron otra vez.',
+    aire: 'Estás en el dron. Desde aquí observas a la patrulla; pulsa <b>F</b> para volver al blindado y disparar.'
+  };
+  const enDron=(mode==='drone');
+  const clave = (enDron && TUTO_TANQUE.includes(TUTO.paso)) ? 'aire' : TUTO.paso;
+  $('coachTxt').innerHTML=T[clave]||'';
+  el.classList.add('on');
+}
+function tutorialTick(){
+  if(TUTO.paso===-1 || !mission || !mission.tutorial) return;
+  const antes=TUTO.paso, enDron=(mode==='drone' && drone.active);
+  // si bajó al blindado antes de tiempo, el instructor pasa a enseñar el blindado
+  if(!enDron && TUTO_DRON.includes(TUTO.paso)){ TUTO.paso='t1'; TUTO.inicio=null; }
+  const yo=enDron?drone.pos:player.pos;
+  if(!TUTO.inicio) TUTO.inicio=yo.clone();
+  let mejor=null, md=1e9;
+  for(const e of enemies){ if(!e.alive||e.jammer) continue; const d=e.pos.distanceTo(yo); if(d<md){ md=d; mejor=e; } }
+  if(TUTO.paso==='d1' && yo.distanceTo(TUTO.inicio)*MPU>25) TUTO.paso='d2';
+  else if(TUTO.paso==='d2' && md<60) TUTO.paso='d3';                       // a menos de ~300 m de la patrulla
+  else if(TUTO.paso==='t1' && yo.distanceTo(TUTO.inicio)*MPU>12){ TUTO.paso='t2'; TUTO.rondas0=rondaP; }
+  else if(TUTO.paso==='t2' && rondaP-TUTO.rondas0>=5) TUTO.paso='t3';
+  if(TUTO.paso==='t3' && killCount.enemy>=1) TUTO.paso='t4';
+  if(TUTO.paso!==antes){ TUTO.inicio=yo.clone(); }
+  TUTO._t=(TUTO._t||0)+1;
+  if(TUTO.paso!==antes || TUTO._t%20===0) pintarCoach();    // al cambiar de paso y cada tercio de segundo (ratón, vehículo, cuenta)
+  // flecha al enemigo vivo más cercano, relativa a hacia dónde mira la cámara
+  const fl=$('coachFlecha');
+  if(mejor && ['d2','t3','t4'].includes(TUTO.paso)){
+    camera.getWorldDirection(_toP); const f=Math.atan2(_toP.x,_toP.z), a=Math.atan2(mejor.pos.x-camera.position.x, mejor.pos.z-camera.position.z);
+    const rel=angDiff(f,a);   // positivo = a la derecha en pantalla
+    fl.style.display='inline-block'; fl.style.transform='rotate('+(rel*180/Math.PI-90)+'deg)';
+  } else fl.style.display='none';
+}
+
 /* lee la intención del jugador (unificado) */
 let PALANCA_DBG=null;   // la pone DRONES.palanca(); null = mandan los controles reales
+let _ratonDronAvisado=false;
 const _mirPil=new THREE.Vector3(); let _vlosT=0;     // vista del piloto en tierra
 const _ejeYw=new THREE.Vector3(0,1,0);               // eje vertical del mundo (giro por motor perdido)
 const _camQ=new THREE.Quaternion(), _qUp=new THREE.Quaternion(), _camOff=new THREE.Vector3();
@@ -7291,7 +7459,27 @@ function readInput(dt){
   if(keys.Space){ if(mode==='drone') inp.up=true; else inp.fire=true; }
   // teclado (dron): W/S adelante-atrás, A/D giro (siempre; el táctil/giroscopio se suma)
   if(mode==='drone'){ inp.dr_pitch=inp.moveF; inp.dr_yaw=inp.moveT;
-    inp.gimbal=(keys.KeyR?1:0)-(keys.KeyQ?1:0); }   // R sube la cámara, Q la baja
+    inp.gimbal=(keys.KeyR?1:0)-(keys.KeyQ?1:0);   // R sube la cámara, Q la baja
+    /* MODO RATÓN: A/D se desplazan de lado (el giro lo hace el ratón), las
+       flechas ←/→ siguen girando para quien las prefiera */
+    if(pointerLocked && droneCam!==1){
+      inp.dr_roll=((keys.KeyD?1:0)-(keys.KeyA?1:0));
+      inp.dr_yaw=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0));
+      inp.dr_pitch=((keys.KeyW||keys.ArrowUp)?1:0)-((keys.KeyS||keys.ArrowDown)?1:0);
+      const sens=(store.raton&&store.raton.sens)||1;
+      if(drone.active && (RATON.dx||RATON.dy)){
+        if(!drone.acro){
+          drone.yaw -= RATON.dx*0.0022*sens;                          // derecha = gira a la derecha
+          ajustarGimbal(-RATON.dy*0.0022*sens);                       // arriba = la cámara sube
+        } else if(drone.angulo && drone.quat){
+          _dq.setFromAxisAngle(_ejeYw, -RATON.dx*0.0022*sens); drone.quat.premultiply(_dq);
+        } else inp.dr_yaw=clamp(inp.dr_yaw + RATON.dx*0.05*sens, -1, 1);   // en acro el ratón pide tasa de guiñada
+      }
+      RATON.dx=0; RATON.dy=0;
+      if(!_ratonDronAvisado){ _ratonDronAvisado=true;
+        feed('🖱 Ratón: gira el dron y mueve la cámara · W/S avanza · A/D de lado · Espacio/Shift sube/baja','good'); }
+    }
+  }
   // ratón
   if(mouseFire) inp.fire=true; if(mouseSec) inp.sec=true;
   // táctil
@@ -7528,10 +7716,9 @@ function updatePlayer(dt, inp){
 
     // armas
     player.reload-=dt; player.secReload-=dt;
-    if(inp.fire && player.reload<=0){ firePlayerCannon(); player.reload=stats.cannon.reload; }
+    dispararPrincipal(dt, inp.fire);
     if(inp.sec) firePlayerSecondary(dt);
-    // al soltar el gatillo el arma se asienta y el grupo se vuelve a cerrar
-    else mgRafaga=Math.max(0, mgRafaga-45*dt);
+    municionarEnPuesto(dt);
   } else {
     updateDrone(dt, inp);
   }
@@ -7599,6 +7786,72 @@ function rwsMuzzle(){
   if(!ud.rws) return turretMuzzle();
   const m=ud.rws.localToWorld(ud.mgBoca.clone());
   return m.addScaledVector(aimDir(), 0.4);
+}
+/* =====================================================================
+   🔫 LA AMETRALLADORA DEL UGV
+   ---------------------------------------------------------------------
+   Gatillo sostenido = fuego automático a la cadencia del arma. Tres cosas que
+   enseñan a disparar como se dispara de verdad:
+     · LA RÁFAGA ABRE EL GRUPO: los primeros tiros van juntos; si no sueltas,
+       el arma salta y el grupo se abre. Se recupera al soltar.
+     · EL CAÑÓN SE CALIENTA: ~140 tiros seguidos (7,62) lo llevan al límite y
+       se bloquea 2,5 s. Enseña la disciplina de ráfagas cortas de 5-8 tiros.
+     · LA MUNICIÓN SE ACABA: 750 cartuchos de 7,62 son un minuto de fuego
+       continuo. Se repone volviendo al puesto de mando.
+   Una de cada cinco balas es trazadora: las demás vuelan igual sin verse. */
+let mgRafagaP=0, rondaP=0;
+function dispararPrincipal(dt, gatillo){
+  const ar=stats.cannon;
+  /* ⚠ enfría 8 %/s. Con 14 %/s y 1/130 por tiro el cañón NO se calentaba nunca
+     (medido: 12 s de gatillo y calor 0): el enfriamiento ganaba al fuego
+     continuo. Ahora ~12 s de gatillo apretado lo bloquean, y una ráfaga de 8
+     tiros se recupera en segundo y medio. */
+  player.calor=Math.max(0,(player.calor||0)-dt*0.08);
+  if((player.atascoT||0)>0){ player.atascoT-=dt; return; }
+  if(!gatillo){ mgRafagaP=Math.max(0, mgRafagaP-45*dt); return; }
+  if(player.reload>0) return;
+  if(player.municion<=0){
+    if((player._vacioT||0)<missionTime-2){ player._vacioT=missionTime; feed('📭 Sin munición: vuelve al puesto de mando a municionar','bad'); SONIDO.ui&&SONIDO.ui('mal'); }
+    return; }
+  if(player.calor>=1){ player.atascoT=2.5; feed('🔥 Cañón recalentado: 2,5 s sin fuego — dispara en ráfagas cortas','bad'); return; }
+  player.reload=60/ar.rpm; player.municion--; player.calor+=ar.calorTiro;
+  const dir=aimDir().clone(), from=turretMuzzle();
+  mgRafagaP=Math.min(mgRafagaP+1, 34);
+  const disp=((ar.kind==='agl'?0.012:0.004) + mgRafagaP*0.0011 + player.calor*0.006) * (dmg.optica>0.05?2:1);
+  dir.x+=(Math.random()-0.5)*disp; dir.y+=(Math.random()-0.5)*disp; dir.z+=(Math.random()-0.5)*disp; dir.normalize();
+  rondaP++;
+  if(ar.kind==='agl'){
+    fireProjectile(from, dir, { speed:ar.pspeed, dmg:ar.dmg, splash:ar.splash, from:'player', color:0xffd27a, r:0.035, life:7, grav:CANNON_GRAV, kind:'granada40' });
+    fogonazo(from, dir, 0.9); SONIDO.canon(from, 0.55);
+  } else {
+    fireProjectile(from, dir, { speed:ar.pspeed, dmg:ar.dmg, from:'player', kind:'bala', traza:(rondaP%TRAZA_CADA===0), life:2.4, r:0.1, grav:CANNON_GRAV });
+    fogonazo(from, dir, ar.dmg>5?0.95:0.75); SONIDO.ametralladora(from);
+    if(rondaP%3===0) vainas(from, dir);
+  }
+  if(rondaP%2===0){ const fl=new THREE.PointLight(0xffc070, 2.4, 14); fl.position.copy(from); scene.add(fl); effects.push({mesh:fl, t:0, life:0.05, kind:'light'}); }
+  if(navigator.vibrate && rondaP%4===0) try{navigator.vibrate(4)}catch(x){}
+  recoilT=Math.max(recoilT, 0.03);
+}
+/* las VAINAS: el latón que sale despedido a un lado. Tres por cada nueve
+   tiros, caída balística y fuera. Es el detalle que hace "ametralladora". */
+let _matVaina=null;
+function vainas(from, dir){
+  if(!_matVaina) _matVaina=new THREE.MeshStandardMaterial({color:0xc9a24a, metalness:0.9, roughness:0.35});
+  const v=new THREE.Mesh(geo('vaina',()=>new THREE.CylinderGeometry(0.012,0.012,0.05,5)), _matVaina);
+  v.position.copy(from).addScaledVector(dir,-0.25);
+  const lado=_toP.set(dir.z,0,-dir.x).normalize();
+  v.userData.vel=lado.multiplyScalar(1.2*M).add(new THREE.Vector3(0,1.6*M,0));
+  scene.add(v); effects.push({mesh:v, t:0, life:0.7, kind:'vaina'});
+}
+/* MUNICIONAR: parado junto al puesto de mando, la caja se repone en ~8 s */
+function municionarEnPuesto(dt){
+  const max=stats.cannon.municion||0; if(player.municion>=max) return;
+  const d=Math.hypot(player.pos.x-cmdPost.x, player.pos.z-cmdPost.z)*MPU;
+  if(d<14 && Math.abs(player.speed)<0.3){
+    if((player._munT||0)<missionTime-4){ player._munT=missionTime; feed('🔄 Municionando en el puesto…'); }
+    player.municion=Math.min(max, player.municion+max*dt/8);
+    if(player.municion>=max) feed('✅ Caja de munición llena','good');
+  }
 }
 function firePlayerCannon(){
   const dir=aimDir(); const from=turretMuzzle();
@@ -7811,13 +8064,16 @@ function armKamikaze(){
 function toggleDrone(){
   if(mode==='tank'){
     if(!drone.active) deployDrone();
-    mode='drone'; feed('Dron aéreo · W/S adelante-atrás · A/D girar · Espacio sube · Mayús baja','good');
+    mode='drone'; feed(pointerLocked ? 'Dron aéreo · ratón gira y mira · W/S avanza · A/D de lado · Espacio sube · Mayús baja'
+                                    : 'Dron aéreo · W/S adelante-atrás · A/D girar · Espacio sube · Mayús baja · clic: pilotar con ratón','good');
+    avisoRaton();
   } else {
     /* El dron REGRESA al blindado, no se queda colgado en el aire. Antes
        seguía `active` con la malla visible, y como updateDrone solo corre en
        modo dron quedaba congelado a media misión; encima la recarga de tierra
        lo llenaba al 100 % en 25 s, así que ir y volver con F era batería
        infinita. Recogerlo cierra el zombi y el atajo de una vez. */
+    { const cc=$('ctrlCard'); if(cc) cc.classList.remove('on'); }   // la tarjeta del dron no pinta nada en el blindado
     if(drone.active){
       drone.active=false; drone.kamikaze=false; drone.diving=false;
       if(drone.mesh) drone.mesh.visible=false;
@@ -7908,7 +8164,9 @@ function updateDrone(dt, inp){
      aplicaban los dos y la lancha giraba PARADA a 2,6 rad/s — justo lo que
      "sin arrancada no hay gobierno" dice que no pasa. */
   if(!['surface','sub'].includes(stats.drone.domain)){
-    drone.yawVel=damp(drone.yawVel||0, (inp.dr_yaw||0)*2.6, 7, dt);
+    /* 1,75 rad/s (100 °/s): a 2,6 un toque de tecla giraba 30° y no había forma
+       de apuntar el morro con precisión */
+    drone.yawVel=damp(drone.yawVel||0, (inp.dr_yaw||0)*1.75, 7, dt);
     drone.yaw -= drone.yawVel*dt;
   }
   const inPitch=clamp(inp.dr_pitch||0,-1,1), inRoll=clamp(inp.dr_roll||0,-1,1);
@@ -8619,8 +8877,9 @@ function updateCamera(dt){
     if(Math.abs(camera.fov-fovT)>0.05){ camera.fov=damp(camera.fov, fovT, 3.5, dt); camera.updateProjectionMatrix(); }
     return;
   }
-  // fuera del dron, el FOV vuelve a su sitio
-  if(Math.abs(camera.fov-60)>0.05){ camera.fov=damp(camera.fov, 60, 3.5, dt); camera.updateProjectionMatrix(); }
+  // fuera del dron, el FOV vuelve a su sitio — o se cierra si aprietas la MIRA (clic derecho)
+  { const fovT=(RATON.zoom && mode==='tank')?22:60;
+    if(Math.abs(camera.fov-fovT)>0.05){ camera.fov=damp(camera.fov, fovT, RATON.zoom?12:6, dt); camera.updateProjectionMatrix(); } }
   const tp=player.pos;
   if(camMode===1){ // FPV torreta = la camara de conduccion del operador
     const dir=aimDir(); const ud=player.mesh.userData; ud.turret.getWorldPosition(V);
@@ -8684,6 +8943,7 @@ function cycleCam(){
 let currentReal=null;
 function resetPlay(){
   if(DVR.on) salirDVR();
+  tutorialParar();
   player._golpeT=-9;
   limpiarFallas(); VIENTO_INST.vel=VIENTO_INST.dir=VIENTO_INST.rafaga=VIENTO_INST.turb=null;
   limpiarEscuela(); limpiarHuellas(); limpiarDVR();
@@ -8752,6 +9012,7 @@ function enemySpot(air){
 }
 function deployMission(m){
   mission=m; surviveTimer=m.survive||0;
+  tutorialParar(); if(m.tutorial) setTimeout(()=>{ if(mission===m && playing) tutorialIniciar(); }, 400);
   /* FNV-1a: con (h*31+c) los ids vecinos (m1, m3) daban rumbos a 2° uno del otro */
   { let h=2166136261; const id=String(m.id||''); for(let i=0;i<id.length;i++){ h^=id.charCodeAt(i); h=Math.imul(h,16777619); }
     h^=h>>>13; h=Math.imul(h,0x5bd1e995); h^=h>>>15;
@@ -8794,7 +9055,8 @@ function deployMission(m){
     for(let i=heatSprites.length-1;i>=0;i--){ let o=heatSprites[i];
       while(o){ if(o===player.mesh){ heatSprites.splice(i,1); break; } o=o.parent; } }
   }
-  player.mesh=buildVehicle({color:stats.color, accent:0x2a3038, led:0x3ff0c0}); scene.add(player.mesh);
+  player.mesh=buildVehicle({color:stats.color, accent:0x2a3038, led:0x3ff0c0, arma:stats.cannon.kind}); scene.add(player.mesh);
+  player.municion=stats.cannon.municion||0; player.calor=0; player.atascoT=0; mgRafagaP=0;
   player.mesh.position.copy(player.pos);
   addHeat(player.mesh, 2.2, 3.2);
   // puesto de mando (estación del operador) — referencia del enlace
@@ -8924,6 +9186,12 @@ function updateObjText(){
   const parts=objState.map(st=>{ const done=st.done?'✔ ':'○ '; return (st.done?'<span style="color:var(--verde)">':'<span>')+done+st.def.text+'</span>'; });
   $('objText').innerHTML=parts.join('<br>');
 }
+/* el navegador solo deja tomar el ratón DENTRO de un clic del usuario: por eso se
+   pide en el botón Desplegar/Reintentar y no al terminar de cargar el mundo */
+function tomarRaton(){
+  if(IS_TOUCH || !cvs.requestPointerLock) return;
+  try{ const r=cvs.requestPointerLock(); if(r && r.catch) r.catch(()=>{}); }catch(e){}
+}
 function relanzar(){
   if(RELANZAR) return RELANZAR();
   if(currentReal) return startRealMission(currentReal);
@@ -8932,6 +9200,7 @@ function relanzar(){
 }
 function endMission(win, reason){
   if(missionResult) return; missionResult=win;
+  tutorialParar();
   playing=false; if(document.exitPointerLock)document.exitPointerLock();
   if(win){ store.prog[mission.id]=true;
     if(mission.escuela){
@@ -9287,7 +9556,7 @@ function updateChips(){
   $('chipMode').className='chip '+(mode==='drone'?'hot':'');
   let w;
   if(mode==='drone') w = drone.kamikaze?'⚠ KAMIKAZE' : (stats.drone.armed?'CARGA EXPL.':'RECON/MARCA');
-  else w = stats.cannon.name.toUpperCase();
+  else w = stats.cannon.name.toUpperCase()+' · '+Math.floor(player.municion||0);
   $('chipWeap').textContent=w;
   $('chipWeap').className='chip '+((mode==='drone'&&drone.kamikaze)?'warn':'');
   $('reticle').classList.toggle('on', mode==='tank' && camMode!==2);
@@ -9422,6 +9691,12 @@ function updateHUD(dt){
   $('telem').innerHTML=telem;
   dibujarInstrumentos();
   dibujarOSD();
+  /* el chip del arma vive: munición que queda y calor del cañón (5 veces por segundo) */
+  if(mode==='tank' && stats && stats.cannon){ _hudArmaT-=dt||0.016;
+    if(_hudArmaT<=0){ _hudArmaT=0.2; const c=player.calor||0, mx=stats.cannon.municion||1, m=Math.floor(player.municion||0);
+      const barra='▮'.repeat(Math.round(c*5))+'▯'.repeat(5-Math.round(Math.min(1,c)*5));
+      $('chipWeap').textContent=stats.cannon.name.toUpperCase()+' · '+m+' · CALOR '+barra+((player.atascoT||0)>0?' 🔥':'');
+      $('chipWeap').className='chip '+(((player.atascoT||0)>0||c>0.8||m<mx*0.15)?'warn':''); } }
   // SEÑAL real (enlace por línea de vista)
   const bars=clamp(Math.round(signal*5+0.15),0,5);
   const sig=$('sig').children; for(let i=0;i<5;i++){ sig[i].style.height=(5+i*2)+'px';
@@ -9510,7 +9785,7 @@ function simulate(dt){
   F('ia.tick');  IA.tick(dt);            // capa de IA: refresca los blancos percibibles de cada bando
   F('enemigos'); updateEnemies(dt);
   F('aliados');  updateAllies(dt);
-  F('escuela');  updateEscuela(dt); fantasmaTick(dt);
+  F('escuela');  updateEscuela(dt); fantasmaTick(dt); tutorialTick();
   F('dvr');      grabarDVR(dt);
   if(mode==='drone' && drone.active && drone.vel.length()*MPU>0.5){
     const k=modoVuelo(); store.bitacora[k]=(store.bitacora[k]||0)+dt;
@@ -9535,7 +9810,7 @@ function simulate(dt){
   F('debug'); IA.dibujarDebug();      // F1: conos de visión, estado y blanco de cada unidad
   F('fin');
 }
-let errCount=0, _bitaT=0;
+let errCount=0, _bitaT=0, _hudArmaT=0;
 /* =====================================================================
    MODO FOTO
    El juego ya se ve bien; lo que le faltaba era poder ENSEÑARLO. Congela la
@@ -10128,8 +10403,15 @@ function openBriefing(i){
   $('brBiome').textContent=BIOMES[m.biome].name+' · '+BIOMES[m.biome].hi;
   $('brTitle').textContent=m.name; $('brDesc').textContent=m.desc;
   $('brObjs').innerHTML=m.objs.map(o=>'○ '+o.text).join('<br>');
+  $('brCtl').innerHTML = IS_TOUCH
+    ? 'Palanca izquierda: <b>conducir</b> · palanca derecha: <b>apuntar</b> · botón rojo: <b>disparar</b> · 🚁 DRON: lanzar el dron'
+    : '<b>Empiezas en el DRON</b> — 🖱 ratón: girar y mirar · <b>W/S</b> avanzar · <b>A/D</b> de lado · <b>Espacio/Shift</b> subir/bajar · <b>F</b>: volver al blindado<br>'+
+      '<b>En el BLINDADO</b> — 🖱 ratón: apuntar · <b>clic izquierdo</b>: disparar en ráfagas cortas · <b>clic derecho</b>: mira · <b>W A S D</b>: conducir · <b>E</b>: misil<br>'+
+      '<b>C</b>: cámara · <b>Esc</b>: pausa<br>'+
+      '<span style="color:var(--gris)">La munición se acaba: se repone parado junto al puesto de mando (punto azul del radar).</span>'+
+      (m.tutorial?'<br><b style="color:var(--hud)">Primera misión: un instructor te irá diciendo qué hacer.</b>':'');
   const l=currentLoadout(); const s=derivedStats(l);
-  $('brLoadout').innerHTML='Chasís <b>'+partOf('chasis',l.chasis).name+'</b> · Cañón <b>'+partOf('canon',l.canon).name+'</b> · Dron <b>'+partOf('dron',l.dron).name+'</b>'+
+  $('brLoadout').innerHTML='Chasís <b>'+partOf('chasis',l.chasis).name+'</b> · Arma <b>'+partOf('canon',l.canon).name+'</b> · Dron <b>'+partOf('dron',l.dron).name+'</b>'+
     (m.droneHint?'<br><span style="color:var(--hud)">Consejo: esta misión usa el dron aéreo.</span>':'');
   $('menu').classList.remove('on'); $('briefing').classList.add('on');
 }
@@ -11225,7 +11507,7 @@ function wireUI(){
     if(r.ok) aplicarCopiaRestaurada();
   };
   // briefing
-  $('brStart').onclick=()=>startMission(missionIdx);
+  $('brStart').onclick=()=>{ tomarRaton(); startMission(missionIdx); };
   $('brGarage').onclick=()=>{ $('briefing').classList.remove('on'); $('menu').classList.add('on'); switchTab('garage'); };
   $('brBack').onclick=()=>{ $('briefing').classList.remove('on'); $('menu').classList.add('on'); };
   // pausa
@@ -11236,7 +11518,7 @@ function wireUI(){
   $('pRestart').onclick=()=>{ $('pause').classList.remove('on'); paused=false; dueloCerrar(); relanzar(); };
   $('pMenu').onclick=toMenu;
   // resultado
-  $('rRetry').onclick=relanzar; $('rMenu').onclick=toMenu;
+  $('rRetry').onclick=()=>{ tomarRaton(); relanzar(); }; $('rMenu').onclick=toMenu;
   $('rNext').onclick=()=>{ if(SIGUIENTE) SIGUIENTE(); else toMenu(); };
   // táctil
   bindStick('zoneL','stickL','L'); bindStick('zoneR','stickR','R');
@@ -11827,6 +12109,17 @@ if(location.search.indexOf('dbg')>=0) window.DRONES={
   vientoInst:(o)=>{ if(o){ Object.assign(VIENTO_INST,o); aplicarViento(); }
     return { vector:[+(windVec.x*MPU).toFixed(2),+(windVec.z*MPU).toFixed(2)], ms:+(windVec.length()*MPU).toFixed(2), rumbo_grados:Math.round(((VIENTO_RUMBO*180/Math.PI)%360+360)%360) }; },
   vel:()=>({ x:+(drone.vel.x*MPU).toFixed(2), y:+(drone.vel.y*MPU).toFixed(2), z:+(drone.vel.z*MPU).toFixed(2), vrs:+(drone.vrs||0).toFixed(2) }),
+  arma:()=>({ nombre:stats.cannon.name, kind:stats.cannon.kind, municion:Math.floor(player.municion||0), max:stats.cannon.municion,
+    calor:+(player.calor||0).toFixed(2), atasco:+(player.atascoT||0).toFixed(2), balasVivas:projectiles.filter(q=>q.from==='player').length,
+    radioProyectil:projectiles.filter(q=>q.from==='player'&&q.mesh.geometry&&q.mesh.geometry.parameters).map(q=>q.mesh.geometry.parameters.radius||null)[0]||null }),
+  balasEnemigas:()=>projectiles.filter(q=>q.from==='enemy').map(q=>({kind:q.kind, dmg:q.dmg, traza:q.traza})).slice(0,12),
+  blindados:()=>enemies.filter(e=>e.alive&&e.mobile&&!e.perro&&!e.air).map(e=>({ km_h:+((e.spd||0)*MPU*3.6).toFixed(1), parado:!!e.parado,
+    yaw:+e.yaw.toFixed(3), dist_jugador_m:+(Math.hypot(e.pos.x-player.pos.x,e.pos.z-player.pos.z)*MPU).toFixed(0), estado:e.ia?e.ia.estado:null })),
+  raton:(dx,dy,bloqueado)=>{ if(bloqueado!=null) pointerLocked=!!bloqueado; if(dx||dy){ RATON.dx+=dx||0; RATON.dy+=dy||0; } return { bloqueado:pointerLocked, fov:+camera.fov.toFixed(1) }; },
+  mira:(on)=>{ RATON.zoom=!!on; return RATON.zoom; },
+  enemigosPos:()=>enemies.filter(e=>e.alive).map(e=>[+e.pos.x.toFixed(1),+e.pos.y.toFixed(1),+e.pos.z.toFixed(1)]),
+  tutorial:()=>({ paso:TUTO.paso, texto:$('coachTxt').textContent, visible:$('coach').classList.contains('on'),
+    flecha:$('coachFlecha').style.display!=='none' ? $('coachFlecha').style.transform : null }),
   enlace:()=>({ signal:+signal.toFixed(3), motivo:enlaceMotivo, edificios:_atenUlt.edif, arboles:_atenUlt.arb, factor:+_atenUlt.f.toFixed(3), perdido:linkLost }),
   naval:()=>({ yaw:+drone.yaw.toFixed(3), yawVel:+(drone.yawVel||0).toFixed(3), roll:+drone.roll.toFixed(3), sonda:drone.sonda, varado:!!drone.varado,
     vel_kn:+(Math.hypot(drone.vel.x,drone.vel.z)*MPU*1.944).toFixed(1), y:drone.pos.y, agua:water&&water.visible?water.position.y:null }),
