@@ -11,7 +11,7 @@
    descargan del lugar que elijas — sin conexión no hay Bogotá. Las misiones
    normales, esas sí corren enteras.
 */
-const VERSION = 'v0_50';
+const VERSION = 'v0_51';
 const CACHE   = 'drones-' + VERSION;
 
 /* El cascarón: todo lo que hace falta para ARRANCAR. Se guarda al instalar,
@@ -20,7 +20,19 @@ const CASCARON = [
   './',
   './index.html',
   './drones.html',
+  './terrenos.js',
+  './mundos.js',
+  './ciudad.js',
   './drones.webmanifest',
+  /* las fotos de los terrenos del menú: sin internet salían rotas */
+  './capturas-app/terreno-selva.jpg',
+  './capturas-app/terreno-ciudad.jpg',
+  './capturas-app/terreno-montana.jpg',
+  './capturas-app/terreno-ruinas.jpg',
+  './capturas-app/terreno-canon.jpg',
+  './capturas-app/terreno-desierto.jpg',
+  './capturas-app/terreno-nieve.jpg',
+  './capturas-app/terreno-mar.jpg',
   './icon-192.png',
   './icon-512.png',
   './vendor/three/three.module.js',

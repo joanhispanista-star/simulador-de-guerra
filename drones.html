@@ -45,15 +45,16 @@
   /* ===== HUD (consola de operador) ===== */
   #hud{position:fixed;inset:0;z-index:4;pointer-events:none;display:none}
   #hud.on{display:block}
-  .hud-scan::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:6;
-    background:repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0,rgba(0,0,0,.10) 1px,transparent 2px,transparent 3px);
-    mix-blend-mode:multiply;opacity:.5}
-  #hud::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;
-    background:radial-gradient(130% 120% at 50% 50%,transparent 58%,rgba(0,0,0,.55) 100%)}
+  /* Aquí había dos capas del tamaño de la pantalla: rayas de televisor viejo
+     (sobre las ventanas hacían arcoíris) y otra viñeta encima de la que ya pone
+     la lente. Un vídeo FPV digital no tiene ni una ni otra, y juntarlas costaba
+     en una pantalla de 2880×1800 más que dibujar el dron. Fuera el 25-dic. */
 
   /* barra superior */
   #topbar{position:fixed;top:var(--sa-t);left:var(--sa-l);right:var(--sa-r);z-index:7;
-    display:flex;align-items:flex-start;justify-content:space-between;gap:10px;pointer-events:none}
+    display:flex;align-items:flex-start;justify-content:space-between;gap:10px;pointer-events:none;
+    /* texto claro sobre cielo claro no se lee: la velocidad y la altura desaparecian al mirar arriba */
+    text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 7px rgba(0,0,0,.6)}
   .tb-l,.tb-r{display:flex;flex-direction:column;gap:4px}
   .tb-r{align-items:flex-end;text-align:right}
   .rec{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--hud)}
@@ -77,6 +78,9 @@
   /* barras vitales abajo-izquierda */
   #vitals{position:fixed;left:var(--sa-l);bottom:calc(var(--sa-b) + 6px);z-index:7;width:min(230px,42vw);
     display:flex;flex-direction:column;gap:6px;pointer-events:none}
+  /* con el OSD en pantalla, lo que ya dice el OSD no se repite, y el blindaje es del
+     vehículo que quedó en tierra; con las palancas a la vista, las barras quedaban debajo */
+  body.en-osd:not(.herido) .bar.hp, body.sin-casco .bar.hp, body.con-instr #vitals{display:none}
   .bar{height:12px;border-radius:7px;background:rgba(255,255,255,.08);border:1px solid var(--linea);overflow:hidden;position:relative}
   .bar i{display:block;height:100%;width:100%;transition:width .18s ease}
   .bar.hp i{background:linear-gradient(90deg,#ff5a63,#ff9a4d)}
@@ -163,9 +167,23 @@
      juego, y en el ordenador hacen tanta falta como en el móvil — sobre todo
      MIRADA y VOZ, que si no, nadie descubre que existen. Ahora es su propio
      panel y se ve siempre que estés jugando. */
-  #utiles{position:fixed;left:calc(var(--sa-l) + 4px);bottom:calc(var(--sa-b) + 150px);z-index:9;
-    display:none;flex-flow:row wrap;gap:8px;width:102px;pointer-events:none}
+  /* ⚠ ERAN ONCE CÍRCULOS CON EMOJI ENCIMA DE LA IMAGEN DEL DRON. En unas gafas
+     FPV la pantalla es la imagen y cuatro números. Ahora es UN botón («Opciones»,
+     o la tecla Tab) que abre la lista con el nombre completo y la tecla de cada
+     cosa; siguen todas, y ahora se entiende qué hacen. */
+  #utiles{position:fixed;left:calc(var(--sa-l) + 244px);bottom:calc(var(--sa-b) + 4px);z-index:9;
+    display:none;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
   #utiles.on{display:flex}
+  #utiles .fila{display:flex;align-items:center;gap:8px}
+  #utiles kbd{font:700 10px/1 Consolas,monospace;padding:3px 5px;border-radius:3px;background:rgba(255,255,255,.10);color:rgba(255,255,255,.72)}
+  #btnUtiles{pointer-events:auto;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:5px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(8,12,14,.42);color:rgba(255,255,255,.82);font:700 12px/1 inherit;font-family:inherit;cursor:pointer}
+  #btnUtiles:hover,#utiles.abierto #btnUtiles{background:rgba(8,12,14,.78);color:#fff}
+  #utilesLista{display:none;pointer-events:auto;background:rgba(8,12,14,.86);border:1px solid rgba(255,255,255,.14);border-radius:7px;padding:5px;min-width:248px}
+  #utiles.abierto #utilesLista{display:block}
+  .fop{display:flex;align-items:center;gap:10px;width:100%;padding:8px 9px;border:0;border-radius:4px;background:none;color:#e8eeec;font:600 13px/1.1 inherit;font-family:inherit;text-align:left;cursor:pointer}
+  .fop:hover{background:rgba(255,255,255,.09)} .fop.press{background:rgba(63,240,192,.18);color:#fff}
+  .fop .ic{width:20px;text-align:center;font-size:15px} .fop kbd{margin-left:auto}
 
   /* ===== MODO FOTO =====
      Esconde TODO lo que no es la escena. El HUD es HTML y nunca sale en la
@@ -201,7 +219,7 @@
     background:radial-gradient(120% 90% at 50% -10%,#1a2130 0,#0c0e13 60%)}
   .overlay.on{display:grid}
   .overlay.glass{background:rgba(8,10,14,.78);backdrop-filter:blur(4px)}
-  .card{width:min(860px,96vw);background:linear-gradient(180deg,#171b26,#11141c);border:1px solid var(--linea);
+  .card{width:min(1280px,94vw);background:linear-gradient(180deg,#171b26,#11141c);border:1px solid var(--linea);
     border-radius:20px;padding:22px;box-shadow:0 40px 120px -40px #000;position:relative;overflow:hidden;margin:auto}
   .card::before{content:"";position:absolute;top:-40%;right:-10%;width:340px;height:340px;
     background:radial-gradient(circle,rgba(63,240,192,.12),transparent 70%);pointer-events:none}
@@ -230,6 +248,22 @@
 
   /* selección de misión */
   .missions{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+  .salida{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 6px}
+  .salida .cond{flex:1 1 300px} .salida .cond:first-child{flex:2.4 1 460px}
+  .salida .clabel{font-size:10px;font-weight:800;color:var(--gris);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+  .salida .seg{padding:4px} .salida .seg button{min-width:70px;font-size:12px;padding:7px 6px}
+  .salidaNota{font-size:12px;color:var(--gris);margin:0 0 12px;line-height:1.4}
+  .terrenos{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .tcard{position:relative;border:1px solid var(--linea);border-radius:14px;overflow:hidden;background:var(--panel);display:flex;flex-direction:column;transition:transform .12s,border-color .12s}
+  .tcard:hover{border-color:var(--hud);transform:translateY(-2px)}
+  .tcard .tfoto{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#1a2028;border:0;padding:0;cursor:pointer}
+  .tcard .tcuerpo{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .tcard h4{font-size:15px;font-weight:900;margin:0;color:var(--tinta,#fff)}
+  .tcard p{font-size:11.5px;color:var(--gris);line-height:1.4;flex:1;margin:0}
+  .tcard .tbot{display:flex;gap:6px}
+  .tcard .tbot button{flex:1;padding:9px 6px;border-radius:9px;border:1px solid var(--linea);background:transparent;color:inherit;font-size:12px;font-weight:800;cursor:pointer}
+  .tcard .tbot button.p{background:var(--hud);border-color:var(--hud);color:#06231b}
+  .tcard .tbot button:hover{filter:brightness(1.15)}
   .mcard{position:relative;background:var(--panel);border:1px solid var(--linea);border-radius:14px;padding:13px;
     text-align:left;transition:.12s;border-left:3px solid var(--gris-2)}
   .mcard:hover{border-color:var(--gris);transform:translateY(-2px)}
@@ -250,7 +284,7 @@
   .part .plabel{font-size:10px;font-weight:800;color:var(--gris);text-transform:uppercase;letter-spacing:.08em;display:flex;justify-content:space-between}
   .part .plabel .cost{color:var(--ambar)}
   .opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-  .optb{flex:1;min-width:78px;background:var(--panel-2);border:1.5px solid var(--linea);color:var(--gris);
+  .optb{flex:1 1 auto;min-width:78px;background:var(--panel-2);border:1.5px solid var(--linea);color:var(--gris);
     border-radius:10px;padding:8px 7px;font-weight:800;font-size:11.5px;text-align:center;line-height:1.1}
   .optb small{display:block;font-size:9px;color:var(--gris-2);font-weight:700;margin-top:2px}
   .optb.on{color:#fff;border-color:var(--hud);background:linear-gradient(180deg,#1c2a2a,#182024);box-shadow:0 0 0 1px rgba(63,240,192,.4) inset}
@@ -370,6 +404,10 @@
   #condBar .cond{flex:1;min-width:150px}
   #condBar .clabel{font-size:10px;font-weight:800;color:var(--gris);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
   #condBar .seg{padding:4px}
+  #navSeg button{min-width:0;white-space:nowrap}
+  #condBar .cond:nth-child(2){flex:1.7}
+  @media (max-width:900px){ #navSeg button{min-width:84px} }
+  .briefing .card,#briefing .card,#pause .card,#result .card{width:min(860px,96vw)}
   #condBar .seg button{min-width:48px;font-size:12px;padding:7px 6px}
   .cz-in{flex:1;min-width:0;background:var(--panel-2);border:1.5px solid var(--linea);color:#fff;border-radius:10px;padding:12px;font-size:14px;font-weight:600;font-family:inherit}
   .cz-in:focus{outline:none;border-color:var(--hud)}
@@ -717,19 +755,24 @@
   <!-- Funciones del juego. FUERA del panel táctil a propósito: en un PC el
        panel táctil se esconde al usar el ratón, y estos botones se iban con él. -->
   <div id="utiles">
-    <button class="tbtn util" id="btnDrone"><span class="ic">🚁</span>DRON</button>
-    <button class="tbtn util" id="btnCam"><span class="ic">🎥</span>CÁM</button>
-    <button class="tbtn util" id="btnSensor"><span class="ic">🌡️</span>SENSOR</button>
-    <button class="tbtn util" id="btnGaze"><span class="ic">👁️</span>MIRADA</button>
-    <button class="tbtn util" id="btnCara"><span class="ic">🧑‍✈️</span>PILOTO FACIAL</button>
-    <button class="tbtn util" id="btnTec"><span class="ic">🔧</span>TÉCNICO</button>
-    <button class="tbtn util" id="btnMando"><span class="ic">🎮</span>EMISORA</button>
-    <button class="tbtn util" id="btnInstr"><span class="ic">🎓</span>INSTRUCTOR</button>
-    <button class="tbtn util" id="btnPorQue"><span class="ic">?</span>POR QUÉ</button>
-    <button class="tbtn util" id="btnVoice"><span class="ic">🎤</span>VOZ</button>
-    <button class="tbtn util" id="btnVol"><span class="ic">🔊</span>SONIDO</button>
-    <button class="tbtn util sec" id="btnUp" style="display:none"><span class="ic">▲</span>SUBIR</button>
-    <button class="tbtn util sec" id="btnDown" style="display:none"><span class="ic">▼</span>BAJAR</button>
+    <div id="utilesLista">
+      <button class="fop" id="btnDrone"><span class="ic">🚁</span>Dron / vehículo<kbd>F</kbd></button>
+      <button class="fop" id="btnCam"><span class="ic">🎥</span>Cambiar cámara<kbd>C</kbd></button>
+      <button class="fop" id="btnSensor"><span class="ic">🌡️</span>Sensor: día, térmico, noche<kbd>V</kbd></button>
+      <button class="fop" id="btnGaze"><span class="ic">👁️</span>Apuntar con la mirada<kbd>M</kbd></button>
+      <button class="fop" id="btnCara"><span class="ic">🧑‍✈️</span>Pilotar con la cara</button>
+      <button class="fop" id="btnMando"><span class="ic">🎮</span>Conectar emisora o mando</button>
+      <button class="fop" id="btnInstr"><span class="ic">🎓</span>Instructor</button>
+      <button class="fop" id="btnPorQue"><span class="ic">❔</span>¿Por qué pasó eso?<kbd>U</kbd></button>
+      <button class="fop" id="btnTec"><span class="ic">🔧</span>Datos técnicos<kbd>T</kbd></button>
+      <button class="fop" id="btnVoice"><span class="ic">🎤</span>Órdenes por voz</button>
+      <button class="fop" id="btnVol"><span class="ic">🔊</span>Sonido<kbd>N</kbd></button>
+    </div>
+    <div class="fila">
+      <button id="btnUtiles" aria-expanded="false">☰ Opciones <kbd>Tab</kbd></button>
+      <button class="tbtn util sec" id="btnUp" style="display:none"><span class="ic">▲</span>SUBIR</button>
+      <button class="tbtn util sec" id="btnDown" style="display:none"><span class="ic">▼</span>BAJAR</button>
+    </div>
   </div>
 
 
@@ -764,12 +807,13 @@
   <!-- ===== MENÚ PRINCIPAL ===== -->
   <div class="overlay on" id="menu">
     <div class="card">
-      <div class="brand"><div class="seal">◈</div><div><div class="l1">DRONES DE COMBATE</div><div class="l2">Simulador táctico · v0.15</div></div></div>
+      <div class="brand"><div class="seal">◈</div><div><div class="l1">DRONES DE COMBATE</div><div class="l2">Simulador táctico · v0.51</div></div></div>
       <div class="title">DRONES DE COMBATE</div>
       <div class="subtitle">Simulador de <b>drones terrestres y aéreos</b> no tripulados. Sensores <b>térmico y nocturno</b>, <b>enlace por línea de vista</b>, terreno <b>real del planeta</b>, día/noche y clima. Núcleo abierto para seguir sumando sistemas. <span style="color:var(--gris-2)">por Joan</span></div>
 
       <div class="seg" id="navSeg">
-        <button data-tab="missions" class="on">▤ Misiones</button>
+        <button data-tab="volar" class="on">🛸 Volar</button>
+        <button data-tab="missions">▤ Misiones</button>
         <button data-tab="real">🌍 Mundo real</button>
         <button data-tab="garage">🔧 Garaje</button>
         <button data-tab="pair">⚔️ Duelo 1v1</button>
@@ -782,10 +826,20 @@
       <div class="row" id="condBar">
         <div class="cond"><div class="clabel">🕑 Hora</div><div class="seg" id="segTod"></div></div>
         <div class="cond"><div class="clabel">🌦️ Clima</div><div class="seg" id="segWx"></div></div>
+        <div class="cond"><div class="clabel">🖥️ Gráficos</div><div class="seg" id="segCal"></div></div>
+      </div>
+
+      <!-- VOLAR: elegir dónde, sin enemigos ni reloj -->
+      <div id="tab-volar">
+        <div class="h-sec">Vuelo libre: escoge el terreno y sal</div>
+        <div class="salida"><div class="cond"><div class="clabel">🛸 Con qué dron</div><div class="seg" id="segDron"></div></div>
+          <div class="cond"><div class="clabel">🎮 Modo de vuelo</div><div class="seg" id="segModo"></div></div></div>
+        <p class="salidaNota" id="salidaNota"></p>
+        <div class="terrenos" id="terrenoList"></div>
       </div>
 
       <!-- MISIONES -->
-      <div id="tab-missions">
+      <div id="tab-missions" style="display:none">
         <div class="h-sec">Elige tu operación</div>
         <div class="missions" id="missionList"></div>
       </div>
@@ -1092,16 +1146,24 @@
       if(detail){ var c=document.getElementById('fatalCode'); c.style.display='block'; c.textContent=String(detail).slice(0,400); }
     }catch(e){}
   };
-  setTimeout(function(){ if(!window.__BOOTED) window.__fatal(); }, 12000);
+  /* ⚠ EL CARTEL SE QUEDABA PUESTO. A los 12 s sin arrancar salía «No se pudo», y si
+     el juego terminaba de cargar a los 13, seguía tapándolo. Ahora a los 12 s se
+     avisa que va lento, el fallo se declara a los 45, y arrancar lo quita. */
+  setTimeout(function(){ if(!window.__BOOTED){ var s=document.querySelector('#boot .sub'); if(s) s.textContent='Está tardando más de lo normal: conexión lenta o computador ocupado. Sigue cargando…'; } }, 12000);
+  setTimeout(function(){ if(!window.__BOOTED){ window.__porTiempo=true; window.__fatal(); } }, 45000);
+  window.__arranco=function(){ window.__BOOTED=true; document.getElementById('boot').style.display='none'; if(window.__porTiempo) document.getElementById('fatal').classList.remove('on'); };
   window.addEventListener('error',function(e){ if(!window.__BOOTED && e && e.message) window.__fatal('Error al iniciar el motor 3D.', e.message); });
 </script>
 
 <script type="module">
 import * as THREE from 'three';
+/* el aire, el suelo, la vegetación y los mundos viven en sus propios archivos */
+import { ponerAire, ponerSolAire, materialSuelo, materialAgua, VIENTO, Bosque, Matas, luzHojas } from './terrenos.js';
+import * as MUNDOS from './mundos.js';
 
 /* =====================================================================
    DRONES DE COMBATE · Simulador táctico de drones terrestres y aéreos
-   por Joan · v0.8 · un solo archivo · motor 3D (Three.js) + física (cannon-es) + bloom + mirada (webcam)
+   por Joan · v0.51 · los terrenos viven en terrenos.js, mundos.js y ciudad.js · motor 3D (Three.js) + física (cannon-es) + bloom + mirada (webcam)
 
    NÚCLEO ABIERTO A INNOVACIÓN — casi todo es un "registro" de datos.
    Para sumar contenido nuevo, agrega una entrada al registro; no hay que
@@ -1148,6 +1210,8 @@ const store={ prog:{}, loadout:null, best:{}, env:{tod:'dia',wx:'despejado'}, vo
 function load(){ try{ const s=JSON.parse(localStorage.getItem(SKEY)||'{}');
   store.prog=s.prog||{}; store.loadout=s.loadout||null; store.best=s.best||{};
   store.vol=(typeof s.vol==='number')?s.vol:0.7;
+  store.calidad=['auto','alta','rapida'].includes(s.calidad)?s.calidad:'auto';
+  store.libreDron=typeof s.libreDron==='string'?s.libreDron:'carrera'; store.libreModo=['facil','angulo','acro'].includes(s.libreModo)?s.libreModo:'facil';
   store.faccion=(s.faccion==='azul'||s.faccion==='rojo')?s.faccion:null;   // guerra
   store.campana=s.campana&&typeof s.campana==='object'?s.campana:{modo:null,nacion:null,ganadas:{}};
   store.cronos=s.cronos&&typeof s.cronos==='object'?s.cronos:{};   // récords de circuito, en segundos
@@ -1304,12 +1368,12 @@ function fijarCampo(spanM){
   if(typeof water!=='undefined' && water) water.scale.setScalar(WORLD/460);
 }
 const BIOMES={
-  desierto:{ name:'Desierto', seed:11, sky:0xf0d8a8, skyTop:0x6fa8d8, fog:0xe8cf9e, fogN:0.0016,
-    sun:0xfff0d8, amb:0x6b5a3a, ground:[0xd9b571,0xcaa25c,0xe6c98a],
-    amp:26, scale:0.008, ridge:0.35, tree:0, rock:120, bld:0,
-    hi:'Dunas suaves y visibilidad amplia.' },
+  desierto:{ name:'Desierto', seed:11, sky:0xe9d9ba, skyTop:0x5f9ad0, fog:0xdfcdaa, fogN:0.0016,
+    sun:0xfff0d8, amb:0x6b5a3a, ground:[0xc4a67a,0xb3946a,0xd6bf98],
+    amp:20, scale:0.006, ridge:0.2, dunas:true, tree:0, rock:120, bld:0,
+    hi:'Dunas de hasta 25 m y mesetas de roca: mucho cielo y poco donde esconderse.' },
   nieve:{ name:'Nieve', seed:27, sky:0xcfe0ef, skyTop:0x8fb8d8, fog:0xd8e6f2, fogN:0.0021,
-    sun:0xffffff, amb:0x5a6b7a, ground:[0xeef4fb,0xdfeaf6,0xc7d8ea],
+    sun:0xffffff, amb:0x5a6b7a, ground:[0xc3c9d0,0xb6bfc9,0xaab6c4],
     amp:22, scale:0.010, ridge:0.15, tree:90, rock:40, bld:0,
     hi:'Campo nevado con pinos; poca cobertura.' },
   canon:{ name:'Cañón', seed:44, sky:0xe7b389, skyTop:0x9fb0c8, fog:0xcf9a72, fogN:0.0019,
@@ -1319,10 +1383,20 @@ const BIOMES={
   mar:{ name:'Mar (archipiélago)', seed:88, sky:0xbfe0f0, skyTop:0x4a90c8, fog:0xaad2e4, fogN:0.0013,
     sun:0xfff2d8, amb:0x244652, ground:[0x9a8a5a,0xb8a068,0xd8c890], island:true, seabed:16, amp:30, scale:0.006, ridge:0, tree:0, rock:18, bld:0,
     waterLevel:0, hi:'Mar abierto con islas: para drones marítimos, submarinos e híbridos.' },
-  ruinas:{ name:'Ciudad en ruinas', seed:63, sky:0x8792a0, skyTop:0x6a7885, fog:0x6f7885, fogN:0.0024,
+  ruinas:{ name:'Ciudad en ruinas', seed:63, sky:0xb2b8bc, skyTop:0x74879a, fog:0xa3a9ac, fogN:0.0021,
     sun:0xdfe6ee, amb:0x40454f, ground:[0x6e7480,0x5b616c,0x828894],
-    amp:8, scale:0.012, ridge:0.1, tree:14, rock:30, bld:64,
-    hi:'Terreno plano y edificios: combate urbano cerrado.' },
+    mundo:'ciudad', ruina:true, amp:8, scale:0.012,
+    hi:'Calles entre edificios quemados: poca vista, enlace que se corta en cada esquina y cables caídos.' },
+  ciudad:{ name:'Ciudad', mundo:'ciudad', seed:73, sky:0xc8d8e6, skyTop:0x4a88c4, fog:0xbccbd8, fogN:0.0016,
+    sun:0xfff4e2, amb:0x4a4e54, ground:[0x7a7770,0x5a5a5c,0x8c887e], amp:8, scale:0.012,
+    hi:'Cuadrícula con torres, edificios en obra para atravesar volando, tráfico, y cables en los postes.' },
+  /* los tres de mundos.js: ahí está cómo son; aquí, su cielo y su nombre */
+  selva:{ name:'Selva', mundo:'selva', seed:71, sky:0xc9d6d2, skyTop:0x5f93ba, fog:0xb9c8c2, fogN:0.0036,
+    sun:0xfff0d8, amb:0x33402a, ground:[0x4f5530,0x3b3420,0x5e6a30], amp:30, scale:0.01, waterLevel:0,
+    hi:'Dosel cerrado de 20 a 30 m, un río y claros unidos por trochas. Por debajo de las copas el enlace se cae.' },
+  montana:{ name:'Montaña', mundo:'montana', seed:72, sky:0xc4d6e8, skyTop:0x3a78bc, fog:0xb2c7dc, fogN:0.00115,
+    sun:0xfff6e8, amb:0x46505a, ground:[0x6b7040,0x5b6a35,0x8a8250], amp:90, scale:0.01, waterLevel:2/5.22,
+    hi:'Valle con lago entre picos de 500 m, bosque hasta la línea de árboles y una línea de alta tensión que cruza.' },
 };
 function biomeHeight(b, wx, wz){
   let n=fbm(wx*b.scale, wz*b.scale, 5);
@@ -1333,10 +1407,16 @@ function biomeHeight(b, wx, wz){
   }
   if(b.ridge) n=lerp(n, 1-Math.abs(n*2-1), b.ridge);   // crestas
   let h=n*b.amp;
+  if(b.dunas){
+    /* DUNAS DE VERDAD: la cara al viento sube tendida y la de sotavento cae de
+       golpe, en crestas que serpentean. Entre campos de dunas queda llano duro,
+       que es por donde se conduce. */
+    const du=(L,A,ang,k)=>{ const p=(wx*Math.cos(ang)+wz*Math.sin(ang))*MPU/L+2.2*fbm(wx*0.011+k,wz*0.011-k,2), f=p-Math.floor(p), u=f<0.74?f/0.74:(1-f)/0.26; return A*M*u*u*(3-2*u); };
+    const c=clamp((fbm(wx*0.0065+3,wz*0.0065+8,3)-0.36)/0.2,0,1), m=fbm(wx*0.0105-21,wz*0.0105+13,3), e=clamp((m-0.605)/0.05,0,1);
+    h+=c*(du(270,20,0.5,4)+du(95,4,0.9,9))*(1-e)+e*e*(3-2*e)*(20+30*clamp((m-0.62)/0.15,0,1))*M; }
   if(b.terrace) h=Math.round(h/b.terrace)*b.terrace + (h%b.terrace)*0.25; // mesetas
-  // borde: elevar como muralla natural para que no se vea el vacío
-  const edge=Math.max(Math.abs(wx),Math.abs(wz))/HALF;
-  if(edge>0.82) h+=(edge-0.82)/0.18*40;
+  /* Aquí el borde subía 200 metros en seco «para que no se viera el vacío».
+     Ya no hace falta: fuera del campo el terreno sigue (ver anilloLejano). */
   return h-6;
 }
 
@@ -1427,16 +1507,23 @@ const CATALOG={
     /* `kg` es la masa del APARATO VACÍO. Importa porque la carga explosiva se
        suma encima y la relación empuje/peso decide todo lo que se siente:
        un FPV de 1,1 kg con 3 kg de antitanque vuela como un ladrillo con
-       hélices — y eso es EXACTAMENTE lo que debe sentirse. */
-    {id:'recon', name:'Reconocimiento', cost:10, armed:false, cam:1.3, maxAlt:130, kg:0.6, note:'Marca blancos, ligero (0,6 kg)'},
-    {id:'ataque', name:'Ataque (FPV 7")', cost:22, armed:true, dmg:60, cam:1.0, maxAlt:130, kg:1.1, note:'FPV de carga: 1,1 kg vacío. Elige su carga abajo'},
-    {id:'fibra', name:'Fibra óptica', cost:24, armed:true, dmg:50, cam:1.6, maxAlt:150, fiber:true, kg:1.4, note:'Inmune a jamming (1,4 kg: la bobina pesa). Elige su carga abajo'},
-    /* El carguero existe porque la física lo exige: un FPV de 1,1 kg con 2,2 de
-       empuje/peso levanta 1,3 kg de carga COMO MUCHO — la antitanque de 3 kg lo
-       deja clavado en el suelo, y probarlo lo confirmó (TWR 0,59). Para eso el
-       frente inventó los hexacópteros cargueros tipo «Baba Yagá». */
-    {id:'cargero', name:'Carguero pesado (hexa)', cost:30, armed:true, dmg:60, cam:1.1, maxAlt:110, kg:4.5,
-      note:'4,5 kg y seis motores: el único que levanta la carga antitanque. Grande, lento y visible'},
+       hélices — y eso es EXACTAMENTE lo que debe sentirse.
+       ⚠ `twr` es el EMPUJE / PESO del aparato vacío. Era 2,2 para todos, y con
+       eso un FPV de 7" con su carga hueca de 1,2 kg quedaba en 1,05: apenas se
+       sostenía, cuando los de verdad vuelan a más de 100 km/h. Un dron de
+       cámara ronda 2, un 7" de carga 4 y un 5" de carreras 7 o más. `cd` es el
+       arrastre del fuselaje, y con los dos sale la punta. */
+    {id:'carrera', name:'FPV 5" de carreras', cost:14, armed:false, cam:1.0, maxAlt:130, kg:0.65, twr:7, cd:0.085, tam:0.72,
+      note:'0,65 kg y empuje para 7 veces su peso: más de 200 km/h en ACRO con emisora. El aparato con el que se aprende FPV. Desarmado'},
+    {id:'recon', name:'Reconocimiento', cost:10, armed:false, cam:1.3, maxAlt:130, kg:0.6, cd:0.07, vFacil:22, agil:0.7, note:'Dron de cámara: marca blancos, 0,6 kg, hasta 80 km/h'},
+    {id:'ataque', name:'Ataque (FPV 7")', cost:22, armed:true, dmg:60, cam:1.0, maxAlt:130, kg:1.1, twr:4, cd:0.055, agil:0.9, note:'FPV de carga: 1,1 kg vacío, empuje para 4 veces su peso. Con 1,2 kg colgados todavía corre; con 3 kg apenas se sostiene'},
+    {id:'fibra', name:'Fibra óptica', cost:24, armed:true, dmg:50, cam:1.6, maxAlt:150, fiber:true, kg:1.4, twr:3.5, cd:0.06, vFacil:25, agil:0.8, note:'Inmune a jamming (1,4 kg: la bobina pesa). Elige su carga abajo'},
+    /* El carguero existe porque la física lo exige: un FPV de 7" con la
+       antitanque de 3 kg queda en 1,07 de empuje/peso, o sea despega y nada
+       más. Para eso el frente inventó los hexacópteros cargueros tipo «Baba
+       Yagá». */
+    {id:'cargero', name:'Carguero pesado (hexa)', cost:30, armed:true, dmg:60, cam:1.1, maxAlt:110, kg:4.5, cd:0.15, vFacil:14, agil:0.4, tam:1.6,
+      note:'4,5 kg y seis motores: el que lleva la carga antitanque con holgura. Grande, lento y visible'},
     /* `ala:true` NO es un adorno: cambia el modelo de vuelo entero (ver
        updateDrone). Un aparato de larga distancia es de ALA FIJA — no puede
        quedarse quieto en el aire, se sustenta con la velocidad y vira
@@ -1667,8 +1754,23 @@ const MISSIONS=[
     desc:'Archipiélago. Equipa un dron marítimo, submarino o híbrido: opera en la superficie y BAJO el agua. Enemigos aéreos y en las islas.',
     droneHint:true, enemies:[{t:'airdrone',n:4},{t:'tank',n:3}], objs:[
       {type:'destroy',tag:'enemy',n:7,text:'Domina el archipiélago (7)'} ] },
+  /* las tres de los terrenos nuevos: abiertas desde el principio */
+  { id:'m11', biome:'ciudad', name:'Inspección urbana', diff:2, abierta:true,
+    desc:'Sin enemigos: vuelo de precisión. Marca cuatro puntos entre las torres sin tocar cables, grúas ni fachadas, y termina en la zona de aterrizaje. Baja por las avenidas: entre edificios el enlace se corta.',
+    droneHint:true, enemies:[], objs:[
+      {type:'recon',n:4,text:'Marca 4 puntos con el dron'},
+      {type:'reach',text:'Llega a la zona de aterrizaje'} ] },
+  { id:'m12', biome:'selva', name:'Bajo el dosel', diff:3, abierta:true,
+    desc:'Los vehículos se esconden en los claros. Desde arriba casi no se ven y por debajo de las copas el enlace se cae: busca por la trocha y el río.',
+    droneHint:true, enemies:[{t:'tank',n:4}], objs:[
+      {type:'recon',n:3,text:'Reconoce 3 claros con el dron'},
+      {type:'destroy',tag:'enemy',n:4,text:'Neutraliza los vehículos (4)'} ] },
+  { id:'m13', biome:'montana', name:'El paso', diff:4, abierta:true,
+    desc:'Un convoy controla la carretera del valle y dos drones lo cubren. Los cerros tapan la señal y la línea de alta tensión cruza justo donde quieres volar bajo.',
+    enemies:[{t:'tank',n:4},{t:'airdrone',n:2}], objs:[
+      {type:'destroy',tag:'enemy',n:6,text:'Despeja el paso (6)'} ] },
 ];
-function missionUnlocked(i){ if(i===0) return true; return !!store.prog[MISSIONS[i-1].id]; }
+function missionUnlocked(i){ if(i===0 || MISSIONS[i].abierta) return true; return !!store.prog[MISSIONS[i-1].id]; }
 
 /* =====================================================================
    SONIDO
@@ -1950,11 +2052,15 @@ const _hullQ=new THREE.Quaternion(), _hullE=new THREE.Euler();
 
 function initEngine(){
   const canvas=$('c');
-  renderer=new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1, 2));
+  /* sin antialias del lienzo: con post-proceso la escena se pinta en un búfer
+     aparte y ese suavizado no tocaba ni un píxel, solo gastaba memoria. Los
+     bordes los suaviza la pasada final (ver gradePass). */
+  renderer=new THREE.WebGLRenderer({canvas, antialias:false, powerPreference:'high-performance'});
+  renderer.debug.checkShaderErrors=/[?&]sombreadores/.test(location.search);   // preguntarlo frena la tarjeta en cada material nuevo
+  renderer.setPixelRatio(RES.pr=topeRes());
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled=true;
-  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate=false;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;   // aspecto cinematográfico
   renderer.toneMappingExposure=1.12;
@@ -1970,6 +2076,7 @@ function initEngine(){
   const sc=sun.shadow.camera; sc.near=10; sc.far=900; sc.left=-245; sc.right=245; sc.top=245; sc.bottom=-245;
   sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.6;
   scene.add(sun); scene.add(sun.target);
+  LUZ=new THREE.PointLight(0xffc070, 0, 14); scene.add(LUZ);     // siempre está: ver luzBreve
   initSky();
   initWater();
   clock=new THREE.Clock();
@@ -1979,8 +2086,44 @@ function initEngine(){
   addEventListener('resize', onResize);
   onResize();
 }
+/* ---------------------------------------------------------------------
+   LA RESOLUCIÓN SE AJUSTA SOLA PARA QUE VUELE FLUIDO.
+   Medido el 25-dic en el PC de Joan (pantalla de 2880×1800, gráfica Intel
+   integrada): el juego pintaba los 5,2 millones de píxeles de la pantalla y se
+   quedaba por debajo de 10 cuadros por segundo. En FPV la fluidez ES el
+   control: a 20 cuadros el piloto corrige tarde y culpa a los mandos. Ahora se
+   pinta a lo que la tarjeta aguante a ~55 cuadros y el navegador lo amplía.
+   Baja rápido (medio segundo) y sube despacio; si al subir se vuelve a caer,
+   espera 25 s antes de intentarlo otra vez, para no oscilar.
+   --------------------------------------------------------------------- */
+const RES={ pr:1, t:0, n:0, buenas:0, vetada:0, fps:60, calma:0 };
+function topeRes(){
+  const css=Math.max(1,innerWidth*innerHeight), q=(typeof store!=='undefined'&&store.calidad)||'auto';
+  const mp=q==='alta'?3.2e6:q==='rapida'?0.75e6:1.7e6;           // millones de píxeles que se pintan como mucho
+  return Math.min(devicePixelRatio||1, 2, Math.sqrt(mp/css));
+}
+function pisoRes(){ return Math.min(topeRes(), Math.sqrt(0.42e6/Math.max(1,innerWidth*innerHeight))); }   // ~860×490: menos ya no se lee el suelo
+function ponerRes(pr){
+  RES.pr=pr; renderer.setPixelRatio(pr);
+  if(composer) composer.setPixelRatio(pr);
+}
+function ajustarRes(dtReal){
+  if(!renderer || document.hidden || dtReal>0.4 || RES.fija) return;        // un salto así es una carga, no el ritmo
+  if(RES.calma>0){ RES.calma-=dtReal; RES.t=RES.n=0; return; }   // recién cargado, el tirón es de preparar texturas: no dice nada del ritmo
+  RES.t+=dtReal; RES.n++;
+  if(RES.t<0.6) return;
+  const ms=RES.t/RES.n*1000; RES.fps=1000/ms; RES.t=0; RES.n=0;
+  if(((typeof store!=='undefined'&&store.calidad)||'auto')==='alta') return;       // el que pide «Alta» manda
+  const ahora=performance.now(), tope=topeRes(), piso=pisoRes();
+  if(ms>21 && RES.pr>piso+0.01){
+    if(RES.subio && ahora-RES.subio<4000) RES.vetada=ahora+25000;
+    ponerRes(Math.max(piso, RES.pr*clamp(Math.sqrt(17/ms),0.72,0.94))); RES.buenas=0;
+  } else if(ms<18.2){ RES.buenas+=ms<14.5?2:1; if(RES.buenas>=4 && RES.pr<tope-0.01 && ahora>RES.vetada){ RES.buenas=0; RES.subio=ahora; ponerRes(Math.min(tope, RES.pr*(ms<14.5?1.16:1.07))); } }
+  else RES.buenas=0;
+}
 function onResize(){
   if(!renderer) return;
+  RES.pr=Math.min(RES.pr||9, topeRes()); renderer.setPixelRatio(RES.pr); if(composer) composer.setPixelRatio(RES.pr);
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
   if(composer) composer.setSize(innerWidth, innerHeight);
@@ -1993,15 +2136,17 @@ function checkRotate(){
 /* ---- Post-proceso: bloom (resplandor). Carga diferida y opcional. ---- */
 async function initPostFX(){
   try{
-    const [EC, RP, UB, OP] = await Promise.all([
+    const [EC, RP, UB] = await Promise.all([
       import('three/addons/postprocessing/EffectComposer.js'),
       import('three/addons/postprocessing/RenderPass.js'),
       import('three/addons/postprocessing/UnrealBloomPass.js'),
-      import('three/addons/postprocessing/OutputPass.js'),
     ]);
     composer=new EC.EffectComposer(renderer);
     composer.addPass(new RP.RenderPass(scene, camera));
     bloomPass=new UB.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight), 0.5, 0.45, 0.9); // fuerza, radio, umbral
+    /* el resplandor a la MITAD: es una mancha borrosa, nadie ve su resolución,
+       y a tamaño completo costaba más que dibujar el terreno */
+    { const poner=bloomPass.setSize.bind(bloomPass); bloomPass.setSize=(w,h)=>poner(w/2,h/2); }
     composer.addPass(bloomPass);
     /* EL ACABADO DE CÁMARA. Tres cosas que toda lente y todo sensor hacen y
        el render crudo no: VIÑETA (las esquinas pierden luz), GRANO fino que
@@ -2010,28 +2155,73 @@ async function initPostFX(){
        y «imagen de cámara», y van en UNA pasada de GPU. */
     const SP=await import('three/addons/postprocessing/ShaderPass.js');
     gradePass=new SP.ShaderPass({
-      uniforms:{ tDiffuse:{value:null}, uT:{value:0}, uBarril:{value:0} },
+      uniforms:{ tDiffuse:{value:null}, uT:{value:0}, uBarril:{value:0}, uSens:{value:sensor}, uPx:{value:new THREE.Vector2(1/1280,1/720)} },
       vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
       fragmentShader:[
-        'uniform sampler2D tDiffuse; uniform float uT; uniform float uBarril; varying vec2 vUv;',
-        'float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }',
+        'uniform sampler2D tDiffuse; uniform float uT; uniform float uBarril; uniform float uSens; uniform vec2 uPx; varying vec2 vUv;',
+        /* ⚠ EL GRANO DIBUJABA RAYAS. Era fract(sin(dot(p,…))) alimentado con vUv ×
+           1287: pasos tan parejos que el «azar» salía en diagonales por toda la
+           imagen, como lluvia, en todos los mapas y desde siempre. Este baraja
+           el píxel entero y no tiene dirección. */
+        'float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }',
+        /* SUAVIZADO DE BORDES (FXAA de consola). Las hojas recortadas y los
+           cables son bordes de un píxel: sin esto hierven al volar. La luz se
+           comprime antes de comparar porque aquí todavía es HDR. */
+        'float lum(vec3 c){ float l=dot(c,vec3(0.299,0.587,0.114)); return l/(1.0+l); }',
+        'vec3 suave(vec2 p){',
+        '  vec3 m=texture2D(tDiffuse,p).rgb;',
+        '  float a=lum(texture2D(tDiffuse,p+vec2(-0.5,-0.5)*uPx).rgb), b=lum(texture2D(tDiffuse,p+vec2(0.5,-0.5)*uPx).rgb);',
+        '  float c=lum(texture2D(tDiffuse,p+vec2(-0.5,0.5)*uPx).rgb), d=lum(texture2D(tDiffuse,p+vec2(0.5,0.5)*uPx).rgb), e=lum(m);',
+        '  float mn=min(e,min(min(a,b),min(c,d))), mx=max(e,max(max(a,b),max(c,d)));',
+        '  if(mx-mn<max(0.02,mx*0.08)) return m;',
+        '  vec2 dir=vec2((c+d)-(a+b),(a+c)-(b+d)); float r=1.0/(min(abs(dir.x),abs(dir.y))+0.008);',
+        '  dir=clamp(dir*r,-6.0,6.0)*uPx;',
+        '  vec3 s=0.5*(texture2D(tDiffuse,p+dir*-0.166).rgb+texture2D(tDiffuse,p+dir*0.166).rgb);',
+        '  vec3 t=s*0.5+0.25*(texture2D(tDiffuse,p+dir*-0.5).rgb+texture2D(tDiffuse,p+dir*0.5).rgb);',
+        '  float l=lum(t); return (l<mn||l>mx)?s:t; }',
         'void main(){',
         '  vec2 c=vUv-0.5; float r2=dot(c,c);',
         // BARRIL de lente FPV (ojo de pez): el centro se acerca, los bordes se
         // comprimen; las esquinas caen en su sitio (normalizado a r2=0,5)
         '  vec2 uvb=0.5+c*(1.0+uBarril*r2)/(1.0+uBarril*0.5);',
-        '  vec2 ab=c*r2*(0.045+uBarril*0.05);',                     // aberracion: crece al borde
-        '  vec3 col; col.r=texture2D(tDiffuse,uvb+ab).r; col.g=texture2D(tDiffuse,uvb).g; col.b=texture2D(tDiffuse,uvb-ab).b;',
+        '  vec3 col=suave(uvb);',
+        /* ⚠ LA ABERRACIÓN ES DE UN PAR DE PÍXELES. Valía 0,051 y separaba el
+           rojo del azul hasta 16 píxeles: los pinos salían con tres bordes de
+           colores y los edificios lejanos, en arcoíris. Una lente FPV barata
+           deja 1-2 píxeles, y solo en las esquinas. */
+        '  if(r2>0.10){ vec2 ab=c*(r2-0.10)*(0.006+uBarril*0.02); col.r=texture2D(tDiffuse,uvb+ab).r; col.b=texture2D(tDiffuse,uvb-ab).b; }',
+        /* TÉRMICA: grises sin luz, más blanda (un sensor térmico tiene 640×512), con el
+           ruido de fila que las delata. NOCTURNA: fósforo verde, con chispas. */
+        '  if(uSens>0.5){ float gr=hash(gl_FragCoord.xy+floor(fract(uT)*24.0)*37.0)-0.5;',
+        '    if(uSens<1.5){ vec2 e=uPx*1.6; vec3 b=(col*2.0+texture2D(tDiffuse,uvb+vec2(e.x,0.0)).rgb+texture2D(tDiffuse,uvb-vec2(e.x,0.0)).rgb+texture2D(tDiffuse,uvb+vec2(0.0,e.y)).rgb+texture2D(tDiffuse,uvb-vec2(0.0,e.y)).rgb)/6.0;',
+        '      float q=dot(b,vec3(0.36,0.40,0.24))*3.4; q=q/(q+0.46); q=0.03+0.95*pow(q,1.15); q+=gr*0.028+(hash(vec2(floor(gl_FragCoord.y),floor(uT*12.0)))-0.5)*0.010; q*=1.0-r2*0.35;',
+        '      gl_FragColor=vec4(vec3(clamp(q,0.0,1.0)),1.0); return; }',
+        '    #if defined(TONE_MAPPING)',
+        '    float n=dot(col,vec3(0.30,0.55,0.15))*toneMappingExposure; n=n/(n+0.38); n+=gr*(0.10*(1.0-n)+0.02); n*=1.0-smoothstep(0.10,0.42,r2)*0.75;',
+        '    #else',
+        '    float n=dot(col,vec3(0.30,0.55,0.15)); n=n/(n+0.38);',
+        '    #endif',
+        '    gl_FragColor=vec4(clamp(vec3(0.30,1.0,0.42)*n+vec3(0.55,0.25,0.5)*n*n*n*0.8,0.0,1.0),1.0); return; }',
         '  col*=1.0-r2*0.55;',                                      // vineta
-        '  float g=luminance_aprox(col); col=mix(vec3(g),col,1.08);', // saturacion +8
-        '  col=col*col*(3.0-2.0*col)*0.22+col*0.78;',               // curva S suave
-        '  col+=(hash(vUv*vec2(1287.0,711.0)+uT)*2.0-1.0)*0.012;',  // grano que respira
+        '  float g=luminance_aprox(col); col=max(mix(vec3(g),col,1.08),0.0);', // saturacion +8
+        /* ⚠ LA CURVA S SOLO EN EL TRAMO 0-1. Esta pasada trabaja ANTES del
+           tono (HDR lineal): la nieve al sol, el fuego y las trazadoras pasan
+           de 2, y el polinomio c²(3-2c) se vuelve NEGATIVO por encima de 1,5.
+           Todo lo muy brillante salía negro o morado (la mancha morada sobre
+           la nieve, vista el 14-nov). Dentro de 0-1 la curva es la misma de
+           antes; por encima no toca nada y el tono ACES lo lleva a blanco. */
+        '  vec3 sc=min(col,vec3(1.0)); col+=(sc*sc*(3.0-2.0*sc)-sc)*0.22;',
+        '  col=max(col+(hash(gl_FragCoord.xy+floor(fract(uT)*24.0)*37.0)*2.0-1.0)*(0.0022+0.010*min(1.0,dot(col,vec3(0.33)))), 0.0);',  // grano que respira
+        /* el tono ACES y el paso a sRGB van aquí mismo: era una pasada entera de
+           pantalla solo para eso */
         '  gl_FragColor=vec4(col,1.0);',
+        '  #include <tonemapping_fragment>',
+        '  #include <colorspace_fragment>',
         '}'].join('\n').replace('luminance_aprox(col)','dot(col,vec3(0.299,0.587,0.114))')
     });
     composer.addPass(gradePass);
-    composer.addPass(new OP.OutputPass());
-    composer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+    { const px=gradePass.uniforms.uPx.value; gradePass.setSize=(w,h)=>px.set(1/Math.max(1,w),1/Math.max(1,h)); }
+    composer.setPixelRatio(RES.pr);
     composer.setSize(innerWidth, innerHeight);
     useComposer=true;
   }catch(e){ console.warn('Bloom no disponible:', e&&e.message); useComposer=false; }
@@ -2058,17 +2248,24 @@ let RENDER_ON = location.search.indexOf('norender')<0;   // ?norender: mide la l
    --------------------------------------------------------------------- */
 const SOMBRA_LADO=2048;
 let SOL_BASE=new THREE.Vector3(150,240,110);   // dirección+distancia del sol, desde su blanco
-let sombraR=0;
+let sombraR=0, _somN=0;
 function actualizarSombra(){
   if(!sun||!sun.shadow) return;
   const f=(drone && drone.active) ? drone.pos : (player && player.pos);
   if(!f) return;
   let suelo=0; try{ suelo=terrainHeight(f.x,f.z); }catch(e){}
   const alt=Math.max(0, f.y-suelo);
-  let r=clamp(56+alt*2.4, 56, 250);
-  r=Math.ceil(r/16)*16;                          // el radio, a saltos
+  let r=clamp(36+alt*2.2, 36, 250);
+  r=Math.ceil(r/10)*10;                          // el radio, a saltos: 210 m a la redonda cerca del suelo
   if(r!==sombraR){ const sc=sun.shadow.camera;
-    sc.left=-r; sc.right=r; sc.top=r; sc.bottom=-r; sc.updateProjectionMatrix(); sombraR=r; }
+    sc.left=-r; sc.right=r; sc.top=r; sc.bottom=-r; 
+    /* ⚠ LOS VEHÍCULOS NO TENÍAN SOMBRA. El sesgo (bias) va en fracción de la
+       profundidad de la caja, y la caja iba de 10 a 900 unidades: 0,0004 eran
+       1,86 METROS. Todo lo que midiera menos —el UGV entero, las ruedas, las
+       rocas— quedaba dentro del margen y no dejaba sombra: por eso parecían
+       flotar. La caja se ajusta a lo que hay y el sesgo se fija en 10 cm. */
+    const L=SOL_BASE.length(), h=r*1.3+45; sc.near=Math.max(4,L-h); sc.far=L+h; sun.shadow.bias=-0.02/(sc.far-sc.near);
+    sc.updateProjectionMatrix(); sombraR=r; }
   const punto=(2*r)/SOMBRA_LADO;                 // tamaño de un punto de sombra, en unidades
   /* El sesgo TIENE que ir con el tamaño del punto. Estaba en 0,6 unidades —
      tres metros — porque la caja cubría el mundo entero y el punto medía 1,25 m.
@@ -2081,17 +2278,27 @@ function actualizarSombra(){
      3,26 m, y como el desplazamiento horizontal es sesgo/tan(elevación del sol),
      al atardecer la sombra se despegaba 17 metros de una máquina de 2,4 m. Se
      tapa a 20 cm; si vuelve el acné de sombra, se compensa con shadow.bias. */
-  sun.shadow.normalBias=Math.min(2.5*punto, 0.2*M);
+  sun.shadow.normalBias=Math.min(1.2*punto, 0.09*M);
   sun.target.position.set(Math.round(f.x/punto)*punto, suelo, Math.round(f.z/punto)*punto);
   sun.target.updateMatrixWorld();
   sun.position.copy(SOL_BASE).add(sun.target.position);
 }
 function renderScene(){ if(!RENDER_ON) return;
   if(skyMesh) skyMesh.material.uniforms.uT.value=missionTime;
+  /* EL RECORTE CERCANO. Fijo en medio metro, al volar a ras de una pared o de una
+     rama la cámara la atravesaba y se veía el cielo por dentro de la tierra. Bajo
+     y pegado a las cosas recorta a 12 cm; arriba, donde nada está cerca, se aleja
+     para que las montañas del fondo no titilen. */
+  { const p=camera.position, a=(p.y-terrainHeight(p.x,p.z))*MPU, n=lerp(0.12,0.6,clamp((a-6)/60,0,1))*M; if(Math.abs(camera.near-n)>n*0.12){ camera.near=n; camera.updateProjectionMatrix(); } }
+  VIENTO.x=windVec.x; VIENTO.z=windVec.z; VIENTO.w=missionTime||performance.now()/1000;
+  if(MUNDO && !REAL){ const cx=camera.position.x, cz=camera.position.z; MUNDO.actualizar(camera, terrainHeight(cx,cz)); }
   if(gradePass){ gradePass.uniforms.uT.value=missionTime%37;
     /* la lente FPV es un ojo de pez: solo en la cámara a bordo del dron */
     gradePass.uniforms.uBarril.value=(mode==='drone' && drone.active && droneCam===0)?(store.rates.lente??0.12):0; }
-  actualizarSombra();
+  /* la sombra se rehace un cuadro sí y otro no: es la mitad de lo que costaba y
+     a 55 cuadros nadie ve una sombra 18 ms tarde. El sol y su caja se mueven
+     SOLO cuando se rehace, o la sombra se despegaría de su mapa. */
+  if(++_somN%2===0 || _somN<4){ actualizarSombra(); renderer.shadowMap.needsUpdate=true; }
   if(useComposer && composer) composer.render(); else if(renderer&&scene) renderer.render(scene, camera); }
 
 /* ---- Cielo con degradado + disco solar (shader) ---- */
@@ -2146,14 +2353,18 @@ function initSky(){
       '   float tw=0.75+0.25*sin(uT*2.7+hash(floor(sp)+7.0)*40.0);',
       '   c+=vec3(0.9,0.93,1.0)*st*tw*0.85*clamp(d.y*5.0,0.0,1.0); }',
       // NUBES: fbm proyectado, cobertura del clima, tenidas por el sol
-      ' if(d.y>0.01){ vec2 np=d.xz/(d.y+0.12)*1.6 + vec2(uT*0.005, uT*0.002);',
-      '   float nn=fbm(np);',
-      '   float cl=smoothstep(0.66-uNubes*0.42, 0.82-uNubes*0.42, nn)*clamp(d.y*4.0,0.0,1.0);',
-      '   vec3 colNube=mix(uNubeCol, uNubeCol*0.55+sunCol*0.45, pow(s,3.0)*0.8);',
-      '   c=mix(c, colNube, cl*0.85*(1.0-uNoche*0.55)); }',
+      /* con volumen: el borde se deshilacha (el ruido se tuerce a sí mismo) y el lado
+         que no mira al sol se oscurece. Antes eran manchas blancas planas. */
+      ' if(d.y>0.01){ vec2 np=d.xz/(d.y+0.16)*1.25 + vec2(uT*0.004, uT*0.0016);',
+      '   vec2 tu=vec2(ruido(np*1.9+3.1),ruido(np*1.9+9.7))-0.5; float nn=fbm(np+tu*0.55);',
+      '   float um=0.60-uNubes*0.36, cl=smoothstep(um,um+0.17,nn)*smoothstep(0.01,0.16,d.y)*smoothstep(0.0,0.1,uNubes);',
+      '   float so=fbm(np+tu*0.55+normalize(sunDir.xz+vec2(0.001))*0.22), sombra=clamp(0.5+(so-nn)*2.6+(nn-um)*0.9,0.0,1.0);',
+      '   vec3 colNube=mix(uNubeCol*1.05+sunCol*0.10*(1.0-uNoche), uNubeCol*vec3(0.62,0.67,0.75), sombra); colNube=mix(colNube,sunCol,pow(s,6.0)*0.45*(1.0-uNoche));',
+      '   c=mix(c, colNube, cl*0.93); }',
       ' c=mix(c,bot,pow(1.0-t,3.0)*0.5);',       // bruma en el horizonte
       ' gl_FragColor=vec4(c,1.0); }'].join('\n') });
   skyMesh=new THREE.Mesh(new THREE.SphereGeometry(2000,32,16), mat);
+  skyMesh.renderOrder=90;                      // al final de lo opaco: solo paga los píxeles donde de verdad se ve cielo
   skyMesh.frustumCulled=false; scene.add(skyMesh);
 }
 function setSky(topHex, botHex, sunHex){
@@ -2171,9 +2382,16 @@ function setSky(topHex, botHex, sunHex){
    El costo se midió: la malla 56×56 son 3.249 vértices — actualizarlos y
    rehacer normales cuesta ~0,6 ms, y SOLO corre cuando el agua es visible. */
 function initWater(){
-  const mat=new THREE.MeshStandardMaterial({ color:0x2e5a78, roughness:0.22, metalness:0.35,
-    transparent:true, opacity:0.88, side:THREE.DoubleSide });   // desde abajo tambien existe
+  const mat=materialAgua();                                      // desde abajo tambien existe
   water=new THREE.Mesh(new THREE.PlaneGeometry(WORLD*1.5, WORLD*1.5, 40, 40), mat);
+  /* EL MAR LLEGA AL HORIZONTE. El plano con olas mide 3,6 km y se acababa a la
+     vista: a 1,8 km había un borde y detrás, cielo. Un marco quieto y enorme lo
+     continúa; a esa distancia una ola de 30 cm no se ve. */
+  { const a=WORLD*0.745, b=WORLD*9, g=new THREE.BufferGeometry(), p=[], ix=[], C4=[[-1,-1],[1,-1],[1,1],[-1,1]];
+    for(const r of [a,b]) for(const [x,y] of C4) p.push(x*r,y*r,-0.03);
+    for(let i=0;i<4;i++){ const j=(i+1)%4; ix.push(i,4+i,4+j,i,4+j,j); }
+    g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setIndex(ix); g.computeVertexNormals();
+    const marco=new THREE.Mesh(g,mat); marco.renderOrder=1; marco.frustumCulled=false; water.add(marco); }
   water.rotation.x=-Math.PI/2; water.visible=false; water.renderOrder=1; scene.add(water);
 }
 function setWater(level, on){
@@ -2214,48 +2432,72 @@ function alturaOla(x,z){
    AMBIENTE · hora del día + clima (registro de datos, fácil de ampliar)
    ===================================================================== */
 let worldBase={skyTop:0x3a72b0, fog:0xbcd0e0, fogN:0.0016, amb:0x40484f};
+const _cRebote=new THREE.Color(), _cSolAire=new THREE.Color();
 let NIGHT=false, visRange=1, weatherParticles=null;
 let TOD='dia', WX='despejado';
 const TODS={
   dia:{ ic:'☀️', name:'Día', sunPos:new THREE.Vector3(150,240,110), sunCol:0xfff4e0, sunInt:2.4, hemiInt:0.8, hemiTop:0xbcd8f0, exposure:1.12, skyTop:null, skyBot:null, fogMul:1 },
-  atardecer:{ ic:'🌅', name:'Atardecer', sunPos:new THREE.Vector3(240,52,-130), sunCol:0xff8a3a, sunInt:2.1, hemiInt:0.5, hemiTop:0xd8a070, exposure:1.05, skyTop:0x223e66, skyBot:0xe0925a, fogCol:0xd9905a, fogMul:1.35 },
-  noche:{ ic:'🌙', name:'Noche', sunPos:new THREE.Vector3(-130,120,90), sunCol:0x9fb8e0, sunInt:0.5, hemiInt:0.2, hemiTop:0x243352, exposure:1.4, skyTop:0x05070f, skyBot:0x0e1a30, fogCol:0x0a1220, fogMul:1.55 },
+  atardecer:{ ic:'🌅', name:'Atardecer', sunPos:new THREE.Vector3(240,52,-130), sunCol:0xffca94, sunInt:2.7, hemiInt:0.75, hemiTop:0x93a9c9, exposure:1.18, skyTop:0x2f5488, skyBot:0xf0bd90, fogCol:0xc9a68c, fogMul:1.2 },
+  noche:{ ic:'🌙', name:'Noche', sunPos:new THREE.Vector3(-130,120,90), sunCol:0xa9bfe4, sunInt:1.5, hemiInt:1.3, hemiTop:0x46597f, exposure:2.0, skyTop:0x05070f, skyBot:0x0e1a30, fogCol:0x0a1220, fogMul:1.55 },
 };
 const WEATHER={
   despejado:{ ic:'☀️', name:'Despejado', sunMul:1, hemiMul:1, fogMul:1, fogCol:null, vis:1, part:null, wind:0, nubes:0.28 },
-  niebla:{ ic:'🌫️', name:'Niebla', sunMul:0.62, hemiMul:1.15, fogMul:3.6, fogCol:0x9aa6b2, vis:0.40, part:null, wind:3, nubes:0.0 },
-  lluvia:{ ic:'🌧️', name:'Lluvia', sunMul:0.5, hemiMul:1.1, fogMul:2.4, fogCol:0x8a94a0, vis:0.5, part:'rain', wind:9, nubes:0.85, nubeCol:0x8a9098 },
-  nieve:{ ic:'❄️', name:'Nieve', sunMul:0.82, hemiMul:1.25, fogMul:2.0, fogCol:0xdfe8f2, vis:0.6, part:'snow', wind:4, nubes:0.75, nubeCol:0xd8dde4 },
-  polvo:{ ic:'🟫', name:'Polvo', sunMul:0.8, hemiMul:1.0, fogMul:2.3, fogCol:0xc7a678, vis:0.62, part:'dust', wind:7, nubes:0.35, nubeCol:0xd8c0a0 },
+  niebla:{ ic:'🌫️', name:'Niebla', sunMul:0.62, hemiMul:1.15, fogMul:3.6, fogCol:0x9aa6b2, vis:0.40, part:null, wind:3, nubes:0.0, cielo:[0x93a0ac,0x9aa6b2], vis_m:320 },
+  lluvia:{ ic:'🌧️', name:'Lluvia', sunMul:0.5, hemiMul:1.1, fogMul:2.4, fogCol:0x8a94a0, vis:0.5, part:'rain', wind:9, nubes:1.15, nubeCol:0x7d8791, cielo:[0x5f6b77,0x97a1ab], vis_m:1300 },
+  nieve:{ ic:'❄️', name:'Nieve', sunMul:0.82, hemiMul:1.25, fogMul:2.0, fogCol:0xdfe8f2, vis:0.6, part:'snow', wind:4, nubes:1.1, nubeCol:0xb9c1ca, cielo:[0x98a5b3,0xd4dce5], vis_m:700 },
+  polvo:{ ic:'🟫', name:'Polvo', sunMul:0.8, hemiMul:1.0, fogMul:2.3, fogCol:0xc7a678, vis:0.62, part:'dust', wind:7, nubes:0.35, nubeCol:0xd8c0a0, cielo:[0x9c8a72,0xcfb189], vis_m:600 },
 };
+/* la hora tiñe el clima: la misma lluvia es gris de día, parda al atardecer y casi
+   negra de noche (de noche la niebla y las nubes brillaban como a mediodía) */
+const _cT=new THREE.Color(), _cT2=new THREE.Color();
+function tinteHora(hex){ _cT.setHex(hex); if(TOD==='noche') _cT.multiplyScalar(0.03).lerp(_cT2.setHex(0x0e1a30),0.35); else if(TOD==='atardecer') _cT.lerp(_cT2.setHex(0xe0a67c),0.38).multiplyScalar(0.8); return _cT.getHex(); }
 function applyEnvironment(){
   if(!sun||!renderer) return;
   const t=TODS[TOD]||TODS.dia, w=WEATHER[WX]||WEATHER.despejado;
   // el blanco del sol lo mueve actualizarSombra (sigue a la máquina); aquí solo
   // se guarda hacia dónde está el sol RESPECTO a ese blanco
-  SOL_BASE.copy(t.sunPos);
+  SOL_BASE.copy(t.sunPos); sombraR=0;
   sun.position.copy(t.sunPos); sun.target.position.set(0,0,0);
   sun.color.setHex(t.sunCol); sun.intensity=t.sunInt*w.sunMul;
   /* con el cielo iluminando (IBL), la hemisférica baja SIEMPRE aquí — no en
      la regeneración — o el ambiente se duplica en las llamadas sin cambio de
      clima (mojar materiales también pasa por esta función). */
   hemi.color.setHex(t.hemiTop); hemi.groundColor.setHex(worldBase.amb);
+  /* EL SUELO REBOTA LUZ. El color "de abajo" era un gris oscuro fijo, y el
+     lado en sombra de un vehículo en pleno desierto salía NEGRO: una mancha
+     sin forma a 25 m. La arena al sol lo baña de ocre, la nieve de blanco y
+     el asfalto quemado de casi nada — así que el rebote toma el color del
+     suelo del bioma. (En el mundo real no hay bioma: se queda el gris.) */
+  if(biome && biome.ground && !REAL){ _cRebote.setHex(biome.ground[0]); hemi.groundColor.lerp(_cRebote, 0.72); }
   hemi.intensity=t.hemiInt*w.hemiMul*(scene.environment?0.6:1);
   renderer.toneMappingExposure=t.exposure;
-  setSky((t.skyTop!=null)?t.skyTop:worldBase.skyTop, (t.skyBot!=null)?t.skyBot:worldBase.fog, t.sunCol);
-  const fogCol=(w.fogCol!=null)?w.fogCol:((t.fogCol!=null)?t.fogCol:worldBase.fog);
-  scene.fog=new THREE.FogExp2(fogCol, worldBase.fogN*(t.fogMul||1)*(w.fogMul||1));
+  if(w.cielo) setSky(tinteHora(w.cielo[0]), tinteHora(w.cielo[1]), w.vis_m<800?0x000000:0x1c1a18);      // cubierto: ni azul ni disco de sol
+  else setSky((t.skyTop!=null)?t.skyTop:worldBase.skyTop, (t.skyBot!=null)?t.skyBot:worldBase.fog, t.sunCol);
+  const fogCol=(w.fogCol!=null)?tinteHora(w.fogCol):((t.fogCol!=null)?t.fogCol:worldBase.fog);
+  /* la visibilidad del clima va en METROS: multiplicar la bruma del terreno dejaba ver
+     las montañas a 3 km en plena niebla. A vis_m queda el 5 % del contraste. */
+  scene.fog=new THREE.FogExp2(fogCol, Math.max(worldBase.fogN*(t.fogMul||1)*(w.vis_m?1:w.fogMul||1), w.vis_m?1.73/(w.vis_m*M):0));
+  /* bruma pegada al suelo (más con niebla o lluvia y al amanecer) y el aire que
+     se enciende hacia el sol: ver «EL AIRE» en terrenos.js */
+  { const A=(!REAL && MUNDO && MUNDO.aire) || {base:REAL?0:-20, fuerza:REAL?0.00012:0.00022, espesor:45, tope:0.9};
+    ponerAire({ base:A.base, espesor:A.espesor, tope:A.tope, fuerza:A.fuerza*(t.fogMul||1)*(WX==='niebla'?3:WX==='lluvia'?1.8:1) });
+    _cSolAire.setHex(t.sunCol).lerp(_cRebote.setHex(fogCol),0.25).multiplyScalar(TOD==='noche'?0.25:1.15);
+    ponerSolAire(V.copy(t.sunPos).normalize(), _cSolAire, (TOD==='atardecer'?0.85:TOD==='noche'?0.2:0.5)*(w.sunMul<0.7?0.3:1));
+    luzHojas(TOD==='noche'?0.4:1); }
   /* el CIELO cuenta el clima: cobertura de nubes por WEATHER, gris de nube en
      lluvia/nieve, y el interruptor de noche para las estrellas */
   if(skyMesh){ const u=skyMesh.material.uniforms;
     u.uNubes.value = (w.nubes!=null)?w.nubes:0.28;
-    u.uNubeCol.value.setHex((w.nubeCol!=null)?w.nubeCol:0xffffff);
-    u.uNoche.value = NIGHT?1:0;
+    u.uNubeCol.value.setHex(TOD==='noche'?tinteHora((w.nubeCol!=null)?w.nubeCol:0xffffff):TOD==='atardecer'?0xf3c3a0:(w.nubeCol!=null)?w.nubeCol:0xffffff);
+    u.uNoche.value = TOD==='noche'?1:0;      // no NIGHT: se actualiza más abajo y las estrellas salían un cambio tarde
   }
+  if(sensor===1) luzTermica(true);
   /* el entorno se regenera SOLO si cambio el clima o la hora: la clave evita
      regenerar en cada applyEnvironment (se llama tambien al mojar materiales) */
-  const claveEnv=TOD+'|'+WX;
+  const claveEnv=sensor===1?'termica':TOD+'|'+WX;
   if(scene && scene._envClave!==claveEnv){ scene._envClave=claveEnv; regenerarEntorno(); }
+  if(sensor===1) luzTermica(false);
+  else if(sensor===2) renderer.toneMappingExposure*=TOD==='noche'?4.2:TOD==='atardecer'?1.6:0.9;      // el tubo multiplica la poca luz que hay
   /* ⚠ LA LLUVIA MOJA. El 80%% de «está lloviendo» en pantalla es el suelo
      brillante: la rugosidad de asfalto, terreno y edificios baja cuando
      llueve y vuelve cuando escampa. roughness es un uniform: cambiarlo no
@@ -2265,6 +2507,7 @@ function applyEnvironment(){
   if(terrainMesh && terrainMesh.material) terrainMesh.material.roughness = mojado?0.6:0.95;
   if(typeof MAT_EDIFICIOS!=='undefined' && MAT_EDIFICIOS) MAT_EDIFICIOS.roughness = mojado?0.55:0.9;
   NIGHT=(TOD==='noche'); visRange=w.vis;
+  if(MUNDO && MUNDO.noche && !REAL) MUNDO.noche(TOD==='noche'?1:TOD==='atardecer'?0.4:WX==='niebla'||WX==='lluvia'?0.25:0);   // ventanas y faroles
   // viento del clima (empuja al dron y arrastra las partículas)
   /* WEATHER.wind va en METROS POR SEGUNDO (lluvia 9, polvo 7, nieve 4, niebla 3
      — los MISMOS números que la caída de la gota, que sí lleva su *M). Entraba
@@ -2276,7 +2519,25 @@ function applyEnvironment(){
   aplicarViento(w);
   setWeatherParticles(w.part);
   aplicarLucesCiudad();
+  if(sensor===1){ if(MUNDO&&MUNDO.noche) MUNDO.noche(0); if(MAT_EDIFICIOS) MAT_EDIFICIOS.emissiveIntensity=0; }   // un vidrio encendido no está caliente
 }
+/* ⚠ LA TÉRMICA NO VE LUZ. Era la imagen normal en blanco y negro: de noche salía
+   NEGRA (y las nubes, blancas), justo cuando más sirve. Una cámara térmica ve
+   temperatura: el suelo y los árboles se distinguen igual a medianoche, el cielo
+   es lo más frío y lo caliente —motores, gente, fuego— brilla. Se ilumina el
+   mundo parejo (con el sol como «lo que se calentó de ese lado»), el cielo va
+   casi negro, y el acabado de cámara lo pasa a grises con su ruido propio. */
+function luzTermica(ambiente){
+  if(!skyMesh) return; const u=skyMesh.material.uniforms; u.uNubes.value=0; u.uNoche.value=0; u.sunCol.value.setHex(0);
+  if(ambiente){ u.top.value.setHex(0xb4b4b4); u.bot.value.setHex(0x9c9c9c); return; }      // con esto se ilumina
+  u.top.value.setHex(0x060606); u.bot.value.setHex(0x3a3a3a);                              // y esto es lo que se ve
+  sun.color.setHex(0xffffff); sun.intensity=TOD==='noche'?0.45:1.3; hemi.color.setHex(0xffffff); hemi.groundColor.setHex(0x9a9a9a); hemi.intensity=0.75;
+  renderer.toneMappingExposure=1; scene.fog.color.setHex(0x565656); scene.fog.density*=0.55; ponerSolAire(V.set(0,1,0), _cSolAire.setHex(0x565656), 0); luzHojas(0.5);
+}
+/* lo que tiene motor se ve caliente entero, no solo la mancha del capó */
+function calentar(g,on){ g.traverse(o=>{ if(!o.isMesh) return; for(const m of (Array.isArray(o.material)?o.material:[o.material])){ if(!m||!m.emissive) continue;
+  if(on){ if(!m.userData.frio){ m.userData.frio=[m.emissive.getHex(),m.emissiveIntensity]; m.emissive.setHex(0xffffff); m.emissiveIntensity=0.75; } }
+  else if(m.userData.frio){ m.emissive.setHex(m.userData.frio[0]); m.emissiveIntensity=m.userData.frio[1]; m.userData.frio=null; } } }); }
 /* Las ventanas de la ciudad se encienden al caer la noche */
 function aplicarLucesCiudad(){
   if(!MAT_EDIFICIOS) return;
@@ -2292,32 +2553,40 @@ function setWeatherParticles(type){
      con 1.500 gotas tocaba a UNA GOTA CADA 479.000 m³ y no se veía llover. La
      caja se aprieta alrededor de la cámara —31 × 21 m— y la misma cantidad de
      partículas pasa a una gota cada 107 m³, que sí se lee como lluvia. */
-  const N=type==='rain'?1500:type==='snow'?1000:800, R=6, Hh=4;
-  const geo=new THREE.BufferGeometry(), pos=new Float32Array(N*3);
-  for(let i=0;i<N;i++){ pos[i*3]=(Math.random()-0.5)*R*2; pos[i*3+1]=(Math.random()-0.5)*Hh*2; pos[i*3+2]=(Math.random()-0.5)*R*2; }
-  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
-  const mat=new THREE.PointsMaterial({ color:type==='rain'?0xaebccd:type==='snow'?0xffffff:0xcaa878,
-    // 16 cm de gota y 10 cm de copo. Estuvieron en 3,13 m y 5,22 m: manchas.
-    size:type==='rain'?0.03:type==='snow'?0.02:0.02, transparent:true, opacity:type==='dust'?0.45:0.8, depthWrite:false, fog:true });
-  weatherParticles=new THREE.Points(geo,mat); weatherParticles.frustumCulled=false;
-  // caída real: lluvia 9 m/s, nieve 1 m/s, polvo 0,6. Estuvieron en 313 m/s
-  // (Mach 0,92), 36,5 m/s y 10,4 m/s.
-  weatherParticles.userData={type, R, Hh, fall:(type==='rain'?9:type==='snow'?1:0.6)*M}; scene.add(weatherParticles);
+  const N=type==='rain'?2600:type==='snow'?1500:900, R=6, Hh=4, raya=type==='rain';
+  const base=new Float32Array(N*3), geo=new THREE.BufferGeometry();
+  for(let i=0;i<N;i++){ base[i*3]=(Math.random()-0.5)*R*2; base[i*3+1]=(Math.random()-0.5)*Hh*2; base[i*3+2]=(Math.random()-0.5)*R*2; }
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N*3*(raya?2:1)),3));
+  /* ⚠ LA LLUVIA ERA NIEVE. Cada gota era un cuadrado blanco. Una cámara ve la gota
+     como una RAYA: lo que recorre mientras el obturador está abierto, y con el
+     dron a 80 km/h la raya se acuesta y viene de frente. Se dibuja así. */
+  const mat=raya ? new THREE.LineBasicMaterial({color:0xc3ccd6, transparent:true, opacity:0.30, depthWrite:false, fog:true})
+    : new THREE.PointsMaterial({ color:type==='snow'?0xffffff:0xcaa878, map:copoTex(), size:type==='snow'?0.028:0.02, transparent:true, opacity:type==='dust'?0.45:0.9, depthWrite:false, fog:true });
+  weatherParticles=raya?new THREE.LineSegments(geo,mat):new THREE.Points(geo,mat); weatherParticles.frustumCulled=false;
+  // caída real: lluvia 9 m/s, nieve 1 m/s, polvo 0,6
+  weatherParticles.userData={type, R, Hh, raya, base, cam:camera.position.clone(), v:new THREE.Vector3(), fall:(raya?9:type==='snow'?1:0.6)*M}; scene.add(weatherParticles);
 }
+let _copo=null;
+function copoTex(){ if(_copo) return _copo; const c=document.createElement('canvas'); c.width=c.height=32; const g=c.getContext('2d'), r=g.createRadialGradient(16,16,0,16,16,16); r.addColorStop(0,'#fff'); r.addColorStop(0.45,'rgba(255,255,255,.85)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=r; g.fillRect(0,0,32,32); return _copo=new THREE.CanvasTexture(c); }
 function updateWeather(dt){
   if(!weatherParticles) return;
-  const u=weatherParticles.userData, pos=weatherParticles.geometry.attributes.position;
-  weatherParticles.position.copy(camera.position);
-  const drift=(u.type!=='rain');
-  for(let i=0;i<pos.count;i++){ let y=pos.getY(i)-u.fall*dt;
-    let x=pos.getX(i)+windVec.x*dt*(u.type==='rain'?0.15:0.4)+(drift?Math.sin(y*0.2+i)*dt*(u.type==='snow'?1.5:0.6):0);
-    let z=pos.getZ(i)+windVec.z*dt*(u.type==='rain'?0.15:0.4);
-    if(y<-u.Hh){ y=u.Hh; x=(Math.random()-0.5)*u.R*2; z=(Math.random()-0.5)*u.R*2; }
-    if(x>u.R)x-=u.R*2; else if(x<-u.R)x+=u.R*2;
-    if(z>u.R)z-=u.R*2; else if(z<-u.R)z+=u.R*2;
-    pos.setXYZ(i,x,y,z);
+  const u=weatherParticles.userData, b=u.base, at=weatherParticles.geometry.attributes.position, p=at.array, N=b.length/3, cam=camera.position;
+  weatherParticles.position.copy(cam);
+  /* las gotas están quietas en el aire y es la cámara la que las atraviesa: antes
+     viajaban pegadas a ella y volar bajo la lluvia era igual que estar parado */
+  const cx=cam.x-u.cam.x, cy=cam.y-u.cam.y, cz=cam.z-u.cam.z; u.cam.copy(cam);
+  const arr=u.raya?1:0.7, vx=windVec.x*arr, vz=windVec.z*arr, W=u.R*2, H=u.Hh*2, k=Math.max(dt,1e-3);
+  const salto=Math.hypot(cx,cy,cz)>3; if(!salto) u.v.lerp(V.set(cx/k,cy/k,cz/k),0.35);
+  const ob=0.020, rx=(vx-u.v.x)*ob, ry=(-u.fall-u.v.y)*ob, rz=(vz-u.v.z)*ob, dx=vx*dt-(salto?0:cx), dy=-u.fall*dt-(salto?0:cy), dz=vz*dt-(salto?0:cz);
+  for(let i=0,q=0;i<N;i++){ const a=i*3; let x=b[a]+dx, y=b[a+1]+dy, z=b[a+2]+dz;
+    if(!u.raya){ x+=Math.sin(b[a+1]*3+i+missionTime)*dt*(u.type==='snow'?0.10:0.05); }
+    if(y<-u.Hh||y>u.Hh){ y-=H*Math.floor((y+u.Hh)/H); x=(Math.random()-0.5)*W; z=(Math.random()-0.5)*W; }
+    if(x<-u.R||x>u.R) x-=W*Math.floor((x+u.R)/W);
+    if(z<-u.R||z>u.R) z-=W*Math.floor((z+u.R)/W);
+    b[a]=x; b[a+1]=y; b[a+2]=z;
+    p[q++]=x; p[q++]=y; p[q++]=z; if(u.raya){ p[q++]=x+rx; p[q++]=y+ry; p[q++]=z+rz; }
   }
-  pos.needsUpdate=true;
+  at.needsUpdate=true;
 }
 
 /* =====================================================================
@@ -2337,7 +2606,21 @@ function calcularMundoAlto(){
   MUNDO_ALTO=m;
   return m;
 }
-function terrainHeight(x,z){ return REAL ? realHeightAt(x,z) : biomeHeight(biome, x, z); }
+/* MUNDO: qué altura y qué cosas tiene el mundo de ahora. RELIEVE: la malla que se
+   ve, que es también la que pisan las orugas (ver Relieve en mundos.js). */
+let MUNDO=null, RELIEVE=null, anilloMesh=null;
+function terrainHeight(x,z){ return REAL ? realHeightAt(x,z) : RELIEVE ? RELIEVE.en(x,z) : biomeHeight(biome, x, z); }
+/* EL AGARRE. Tangente de la pendiente que una oruga todavía sube: en seco unos 37°,
+   mojado 29°, en nieve 27°. Más allá patina, y si está sobre ella, resbala. */
+function agarreSuelo(){ return (biome===BIOMES.nieve||WX==='nieve')?0.52:WX==='lluvia'?0.56:0.76; }
+/* metros de agua sobre el suelo en un punto (0 en seco) */
+function honduraEn(x,z){ return (water&&water.visible)?Math.max(0,(water.position.y-terrainHeight(x,z))*MPU):0; }
+/* ¿puede un vehículo pasar de (x0,z0) a pos? */
+function rodable(pos,x0,z0){
+  const d=Math.hypot(pos.x-x0,pos.z-z0); if(d<1e-5) return true; const k=0.4/d, ax=x0+(pos.x-x0)*k, az=z0+(pos.z-z0)*k;      // mira 2 m por delante
+  if((terrainHeight(ax,az)-terrainHeight(x0,z0))/0.4>agarreSuelo()) return false;
+  const h=honduraEn(ax,az); return !(h>0.9 && h>honduraEn(x0,z0));
+}
 function terrainNormal(x,z){ // aproximada por diferencias
   const e=1.2;
   const hL=terrainHeight(x-e,z), hR=terrainHeight(x+e,z), hD=terrainHeight(x,z-e), hU=terrainHeight(x,z+e);
@@ -2348,6 +2631,8 @@ function clearTerrain(){
     if(terrainMesh.material.map)terrainMesh.material.map.dispose(); terrainMesh.material.dispose(); terrainMesh=null; }
   if(farMesh){ scene.remove(farMesh); farMesh.geometry.dispose();
     if(farMesh.material.map)farMesh.material.map.dispose(); farMesh.material.dispose(); farMesh=null; }
+  if(anilloMesh){ scene.remove(anilloMesh); anilloMesh.geometry.dispose(); anilloMesh=null; }   // su material es el del terreno
+  if(MUNDO){ MUNDO.liberar(); MUNDO=null; } RELIEVE=null;
   if(propGroup){ scene.remove(propGroup); disposeGroup(propGroup); propGroup=null; }
   colliders=[]; MAT_EDIFICIOS=null; MAT_ASFALTO=null;
   /* La rejilla de obstáculos se dimensiona con WORLD y se indexa con HALF, pero
@@ -2357,9 +2642,6 @@ function clearTerrain(){
      ciudad. Aquí es donde pasan TODOS los mundos nuevos, así que aquí muere. */
   CGRID=null;
 }
-/* roca (en laderas) y línea de nieve (cumbres) por bioma */
-const ROCKCOL={desierto:0x9c7a4a, nieve:0x7e8894, canon:0x6e3a24, ruinas:0x565b64, mar:0x7a7256};
-const SNOWLINE={nieve:0.42, canon:0.80};
 /* textura de detalle del suelo (moteado sutil, se repite muchas veces para detalle de cerca) */
 function makeGroundDetailTex(){
   const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d');
@@ -2372,217 +2654,91 @@ function makeGroundDetailTex(){
      A 240 la baldosa cae cada 10 m (7,8 cm/píxel): hay grano bajo las orugas. */
   const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(240,240); return t;
 }
+/* EL HORIZONTE. El campo mide 2,4 km y detrás no había nada. Este anillo sigue la
+   misma fórmula hasta 6,6 km, cada vez con cuadros más grandes: no se pisa, solo
+   se ve. Empieza un poco adentro y 1,5 m más abajo para que no asome la costura. */
+function anilloLejano(W){
+  const lado=64, K=30, n=lado*4, p=[], ix=[]; let s=HALF*0.985;
+  for(let k=0;k<=K;k++){ for(let i=0;i<n;i++){ const c=Math.floor(i/lado), t=(i%lado)/lado*2-1;
+      const x=(c===0?t:c===1?1:c===2?-t:-1)*s, z=(c===0?-1:c===1?t:c===2?1:-t)*s; p.push(x, W.lejos(x,z)-1.5*M*(k<3?1:0.2), z); }
+    s*=1.061; }
+  for(let k=0;k<K;k++) for(let i=0;i<n;i++){ const a=k*n+i, b=k*n+(i+1)%n, c=a+n, d=b+n; ix.push(a,b,c,b,d,c); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setIndex(ix); g.computeVertexNormals();
+  if(g.attributes.normal.getY(0)<0){ for(let k=0;k<ix.length;k+=3){ const q=ix[k]; ix[k]=ix[k+1]; ix[k+1]=q; } g.setIndex(ix); g.computeVertexNormals(); }
+  return g;
+}
+function colorearSuelo(g, W, fuera){
+  const p=g.attributes.position, nn=g.attributes.normal, col=new Float32Array(p.count*3), mk=new Float32Array(p.count*3);
+  for(let i=0;i<p.count;i++){ const c=W.pintar(p.getX(i),p.getY(i),p.getZ(i),fuera,nn.getY(i)); col[i*3]=c[0]; col[i*3+1]=c[1]; col[i*3+2]=c[2]; mk[i*3]=c[3]; mk[i*3+1]=c[4]; mk[i*3+2]=c[5]; }
+  g.setAttribute('color',new THREE.BufferAttribute(col,3)); g.setAttribute('aMasc',new THREE.BufferAttribute(mk,3));
+}
+/* LOS MUNDOS DE SIEMPRE (desierto, nieve, cañón, mar) con el suelo nuevo. Sus
+   árboles y rocas estaban en unidades sueltas: pinos de 60 m y piedras de 26. */
+const SUELOS={
+  desierto:{ suelo:{suelo:'arena', senda:'tierra', roca:[0x6b4c2c,0xb98f5c], pend:[0.16,0.34], esc:5.5, relieve:1.0},
+    matas:[{tipo:'seco',celda:4.2,prob:0.5,tam:[0.5,1.2]},{tipo:'piedra',celda:1.9,prob:0.45,tam:[0.05,0.24],tinte:[1.25,1.0,0.7]}], rocas:[420,0xa88a62], fogN:0.0013 },
+  nieve:{ suelo:{suelo:'nieve', senda:'tierra', roca:[0x454a52,0x90959b], pend:[0.17,0.32], esc:7, relieve:0.8},
+    matas:[{tipo:'seco',celda:3.6,prob:0.4,tam:[0.35,0.9],tinte:[0.75,0.72,0.7]},{tipo:'piedra',celda:6,prob:0.4,tam:[0.15,0.6],tinte:[0.9,0.95,1.05]}], rocas:[260,0x858b93], arbol:['pinoNieve',4600,0.0], fogN:0.0018 },
+  canon:{ suelo:{suelo:'tierra', senda:'arena', roca:[0x6a3320,0xc98256], pend:[0.10,0.26], esc:4.5, relieve:1.1},
+    matas:[{tipo:'seco',celda:3.4,prob:0.5,tam:[0.5,1.1]},{tipo:'piedra',celda:1.5,prob:0.5,tam:[0.06,0.34],tinte:[1.35,0.85,0.6]}], rocas:[640,0x9c5c3e], fogN:0.0015 },
+  mar:{ suelo:{suelo:'arena', senda:'tierra', roca:[0x4d4a40,0x9a9484], pend:[0.22,0.4], esc:4, relieve:0.8},
+    matas:[{tipo:'hierba',celda:0.75,prob:0.8,tam:[0.4,1.0],tinte:[1.05,1.15,0.85]},{tipo:'arbusto',celda:4,prob:0.35,tam:[0.6,1.4],tinte:[1.35,1.3,1.05]}], rocas:[160,0x8f8a7c], arbol:['palma',900,0.5], fogN:0.0011 },
+};
+function mundoClasico(bkey, b){
+  const S=SUELOS[bkey]||SUELOS.desierto, wl=b.waterLevel;
+  const cLo=new THREE.Color(b.ground[1]), cMid=new THREE.Color(b.ground[0]), cHi=new THREE.Color(b.ground[2]), cVerde=new THREE.Color(0x5a6a34), cc=new THREE.Color();
+  const ss=(e0,e1,x)=>{ const t=clamp((x-e0)/(e1-e0),0,1); return t*t*(3-2*t); };
+  const vivos=[], matas=[]; let h00=null;
+  return { clave:bkey, seg:240, suelo:S.suelo,
+    /* Un sitio plano para desplegar. En el cañón el centro caía al pie de una
+       pared: se despegaba con la cámara metida en la roca. */
+    altura:(x,z)=>{ const h=biomeHeight(b,x,z), d=Math.hypot(x,z)*MPU; if(d>46) return h; if(h00==null){ let s=0; for(let k=0;k<12;k++) s+=biomeHeight(b,Math.cos(k/12*TAU)*14*M,Math.sin(k/12*TAU)*14*M); h00=s/12; } return lerp(h00,h,ss(16,46,d)); },
+    /* más allá del campo asoman cerros: un horizonte plano se lee como mesa */
+    lejos:(x,z)=>{ const h=biomeHeight(b,x,z); if(b.island) return h; const d=Math.hypot(x,z)/HALF, u=fbm(x*0.0042+5,z*0.0042-3,4); return h+ss(1.1,3.4,d)*Math.pow(clamp(u,0,1),1.6)*150; },
+    pintar(x,y,z){
+      const alt=clamp((y+10)/(b.amp+20),0,1);
+      cc.copy(cLo).lerp(cMid, ss(0,0.5,alt)); cc.lerp(cHi, ss(0.55,1,alt)*0.8);
+      if(wl!=null) cc.lerp(cVerde, ss(wl+0.35,wl+1.1,y)*0.85);                       // en las islas, playa abajo y monte arriba
+      const macro=0.80+0.34*fbm(x*0.045+11.3, z*0.045-7.1, 2);                        // manchas de 60-150 m
+      return [cc.r*macro, cc.g*macro, cc.b*macro, 0, wl!=null?ss(wl+0.14,wl-0.1,y):0, 0]; },
+    poblar(grupo, col, alt){
+      const libre=(x,z)=>Math.hypot(x,z)>18*M && alt(x,z)>(wl!=null?wl+0.2:-1e9), P=[];
+      for(let i=0;i<S.rocas[0];i++){ const x=(h2(i,7)*2-1)*HALF*0.95, z=(h2(i,19)*2-1)*HALF*0.95; if(!libre(x,z)) continue;
+        const s=(0.4+4.2*Math.pow(h2(i,3),3))*M, y=alt(x,z); P.push({x,z,y:y+s*0.1,s,k:0.7+0.4*h2(i,5),r:h2(i,1)*6.28}); if(s>0.8*M) col.push({x,z,r:s*0.85,h:s*0.9,base:y}); }
+      if(P.length) grupo.add(MUNDOS.rocas(P,S.rocas[1],b.seed));
+      if(S.arbol){ const [tipo,cu,pal]=S.arbol, A=[];
+        for(let i=0;i<cu*4&&A.length<cu;i++){ const x=(h2(i,31)*2-1)*HALF*0.98, z=(h2(i,53)*2-1)*HALF*0.98; if(!libre(x,z)||Math.hypot(x,z)<30*M) continue;
+          if(fbm(x*0.03+4,z*0.03,3)<(wl!=null?0.3:0.47+0.12*h2(i,77))) continue;       // en manchas, con claros: así crece un bosque
+          const y=alt(x,z); if(wl!=null && y<wl+0.35) continue;
+          A.push({x,z,y:y-0.2*M,e:(pal&&h2(i,61)>pal)?'selvatico2':tipo,s:0.65+0.6*h2(i,9),r:h2(i,11)*6.28,t:h2(i,13),b:0.85+0.3*h2(i,15)}); }
+        const bo=new Bosque(renderer,A,HALF,{cerca:62,trozos:8,tope:220}); grupo.add(bo.grupo); vivos.push(bo); for(const a of A) MUNDOS.chocaArbol(col,a); }
+      if(S.matas){ const m=new Matas(S.matas,alt,(x,z)=>wl!=null?ss(wl+0.3,wl+0.8,alt(x,z)):0.35+0.65*fbm(x*0.12,z*0.12,2),{radio:28}); grupo.add(m.grupo); matas.push(m); } },
+    actualizar(cam,suelo){ for(const v of vivos) v.actualizar(cam); for(const m of matas) m.actualizar(cam,suelo); },
+    liberar(){ for(const v of vivos) v.liberar(); for(const m of matas) m.liberar(); vivos.length=matas.length=0; } };
+}
 function buildWorld(bkey){
   REAL=null;
   fijarCampo(2400);        // los mundos procedurales son siempre del tamaño de siempre
   biome=BIOMES[bkey]; SEED=biome.seed*97+7;
   clearTerrain();
+  MUNDO=biome.mundo ? MUNDOS[biome.mundo]({renderer, HALF, ruina:!!biome.ruina, chocaArbol:MUNDOS.chocaArbol}) : mundoClasico(bkey, biome);
+  RELIEVE=new MUNDOS.Relieve(HALF, MUNDO.seg||240, MUNDO.altura);
+  if(MUNDO.hornear) MUNDO.hornear(RELIEVE);
   calcularMundoAlto();     // igual que en el mundo real: el techo del dron cuelga de esto
-  worldBase={ skyTop:biome.skyTop||biome.sky, fog:biome.fog, fogN:biome.fogN, amb:biome.amb };
+  worldBase={ skyTop:biome.skyTop||biome.sky, fog:biome.fog, fogN:(SUELOS[bkey]&&SUELOS[bkey].fogN)||biome.fogN, amb:biome.amb };
   setWater(biome.waterLevel||0, biome.waterLevel!=null);
-  applyEnvironment();
+  if(water){ water.material.color.setHex(MUNDO.aguaCol||0x1d5570); water.material.opacity=MUNDO.aguaOp||0.9; }
 
-  // malla de terreno · texturizado por pendiente/altura + oclusión ambiental
-  const SEG=200;
-  const geo=new THREE.PlaneGeometry(WORLD, WORLD, SEG, SEG);
-  geo.rotateX(-Math.PI/2);
-  const pos=geo.attributes.position;
-  for(let i=0;i<pos.count;i++) pos.setY(i, terrainHeight(pos.getX(i), pos.getZ(i)));
-  geo.computeVertexNormals();
-  const nrm=geo.attributes.normal;
-  const col=new Float32Array(pos.count*3);
-  const cLo=new THREE.Color(biome.ground[1]), cMid=new THREE.Color(biome.ground[0]), cHi=new THREE.Color(biome.ground[2]);
-  const cRock=new THREE.Color(ROCKCOL[bkey]||0x6b6257), cSnow=new THREE.Color(0xeef4fb);
-  const snowL=SNOWLINE[bkey]!=null?SNOWLINE[bkey]:99;
-  const cc=new THREE.Color();
-  const ss=(e0,e1,x)=>{ const t=clamp((x-e0)/(e1-e0),0,1); return t*t*(3-2*t); };
-  for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
-    const alt=clamp((y+10)/(biome.amp+20),0,1);
-    const slope=clamp((1-nrm.getY(i))*1.7, 0, 1);
-    cc.copy(cLo).lerp(cMid, ss(0,0.5,alt)); cc.lerp(cHi, ss(0.55,1,alt)*0.8);   // hierba/arena por altitud
-    cc.lerp(cRock, ss(0.34,0.72,slope)*0.9);                                     // roca en laderas
-    if(snowL<10){ cc.lerp(cSnow, ss(snowL,snowL+0.16,alt)*(1-ss(0.4,0.8,slope))); } // nieve en cumbres planas
-    const baseH=fbm(x*biome.scale*0.4, z*biome.scale*0.4, 3)*biome.amp;          // AO falsa (valles oscuros)
-    const ao=clamp(0.72+(y-baseH)*0.02, 0.55, 1.05);
-    /* manchas grandes (60-150 m) de tono: un suelo de UN color se lee como un
-       plano pintado; la arena, la hierba y la nieve reales cambian a parches */
-    const macro=0.84+0.32*fbm(x*0.045+11.3, z*0.045-7.1, 2);
-    const v=(0.9+0.2*h2(x*0.7,z*0.7))*ao*macro;
-    col[i*3]=cc.r*v; col[i*3+1]=cc.g*v; col[i*3+2]=cc.b*v;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(col,3));
-  const mat=new THREE.MeshStandardMaterial({ vertexColors:true, roughness:0.96, metalness:0, map:makeGroundDetailTex(),
-    bumpMap:makeGroundDetailTex(), bumpScale:0.35 });   // el relieve fino que el terreno real ya tenía
-  terrainMesh=new THREE.Mesh(geo, mat);
-  terrainMesh.receiveShadow=true;
-  scene.add(terrainMesh);
+  const mat=MUNDO.material ? MUNDO.material() : materialSuelo(MUNDO.suelo);
+  const geo=RELIEVE.geometria(); colorearSuelo(geo, MUNDO, false);
+  terrainMesh=new THREE.Mesh(geo, mat); terrainMesh.receiveShadow=true; scene.add(terrainMesh);
+  if(MUNDO.lejos){ const ga=anilloLejano(MUNDO); colorearSuelo(ga, MUNDO, true); anilloMesh=new THREE.Mesh(ga, mat); anilloMesh.frustumCulled=false; scene.add(anilloMesh); }
 
-  // props
   propGroup=new THREE.Group(); scene.add(propGroup);
-  buildProps(biome);
-  /* CENIZA Y ASFALTO al pie de cada ruina. Los edificios estaban posados sobre
-     un suelo de un solo color, como piezas sobre una mesa: lo que los asienta
-     es que el terreno cambie a su alrededor. Va después de buildProps porque
-     hasta entonces no se sabe dónde cayó cada edificio. */
-  if(biome.bld>0){
-    const ca=geo.attributes.color, paso=WORLD/SEG, N=SEG+1, medio=WORLD/2;
-    for(const c of colliders){ if(!c.caja) continue;
-      const R=c.rx+26*M, r0=c.rx*0.75;
-      const i0=Math.max(0,Math.floor((c.x-R+medio)/paso)), i1=Math.min(SEG,Math.ceil((c.x+R+medio)/paso));
-      const j0=Math.max(0,Math.floor((c.z-R+medio)/paso)), j1=Math.min(SEG,Math.ceil((c.z+R+medio)/paso));
-      for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){ const k=j*N+i;
-        const t=ss(R, r0, Math.hypot(pos.getX(k)-c.x, pos.getZ(k)-c.z)); if(t<=0) continue;
-        const f=1-0.46*t, gris=(ca.getX(k)+ca.getY(k)+ca.getZ(k))/3;          // oscurece y quita color: ceniza
-        ca.setXYZ(k, (ca.getX(k)+(gris-ca.getX(k))*0.5*t)*f, (ca.getY(k)+(gris-ca.getY(k))*0.5*t)*f, (ca.getZ(k)+(gris-ca.getZ(k))*0.5*t)*f); }
-    }
-    ca.needsUpdate=true;
-  }
-  esparcirSuelo(bkey, biome);
+  MUNDO.poblar(propGroup, colliders, terrainHeight);
+  applyEnvironment();      // al final: moja el suelo que se acaba de crear y pone el aire de ESTE mundo
 }
 function disposeGroup(g){ g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose()); } }); }
-
-function placeOK(x,z){ // no muy cerca del centro (spawn) ni en pendientes fuertes
-  if(Math.hypot(x,z)<24) return false;
-  return true;
-}
-/* ⚠ EL SUELO TIENE COSAS. De cerca el terreno era una superficie vacía: sin
-   nada pequeño al lado no hay sensación de velocidad ni de altura (el piloto
-   real calcula las dos por lo que pasa junto a él). 1.600 piedras y 900
-   matorrales a tamaño real (15-60 cm y 30-90 cm), en DOS llamadas de dibujo.
-   No chocan ni hacen sombra: son detalle, no obstáculos. Solo donde el
-   terreno está sobre el agua. */
-function esparcirSuelo(bkey, b){
-  const wl=(b.waterLevel!=null)?b.waterLevel:-1e9;
-  const conf={ desierto:{rocas:1600, matas:700, roca:0xb79a72, mata:0x7d7448},
-               nieve:{rocas:1300, matas:250, roca:0x7b8088, mata:0x556052},
-               canon:{rocas:1800, matas:700, roca:0x9a6f52, mata:0x6c7046},
-               ruinas:{rocas:2200, matas:300, roca:0x77787c, mata:0x586048},
-               mar:{rocas:900, matas:700, roca:0x8f8a7c, mata:0x4f7a44} }[bkey] || {rocas:1400, matas:600, roca:0x8a8474, mata:0x58703f};
-  const _m=new THREE.Matrix4(), _q=new THREE.Quaternion(), _e=new THREE.Euler(), _p=new THREE.Vector3(), _s=new THREE.Vector3(), _c=new THREE.Color();
-  const poner=(mesh, cuenta, semilla, tam0, tam1, aplast)=>{
-    let k=0;
-    for(let i=0;i<cuenta*2 && k<cuenta;i++){
-      const x=(h2(i,semilla)*2-1)*HALF*0.92, z=(h2(i,semilla+17)*2-1)*HALF*0.92, y=terrainHeight(x,z);
-      if(y<wl+0.05) continue;
-      const t=(tam0+(tam1-tam0)*h2(i,semilla+31))*M;
-      _e.set(h2(i,semilla+3)*0.6, h2(i,semilla+5)*6.28, h2(i,semilla+7)*0.6); _q.setFromEuler(_e);
-      _m.compose(_p.set(x,y+t*aplast*0.3,z), _q, _s.set(t, t*aplast, t*(0.7+0.6*h2(i,semilla+9))));
-      mesh.setMatrixAt(k,_m);
-      const v=0.75+0.5*h2(i,semilla+13); mesh.setColorAt(k,_c.setRGB(v,v,v)); k++;
-    }
-    mesh.count=k; mesh.instanceMatrix.needsUpdate=true; if(mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
-    mesh.receiveShadow=true; mesh.frustumCulled=false; propGroup.add(mesh);
-  };
-  poner(new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),
-    new THREE.MeshStandardMaterial({color:conf.roca, roughness:0.95, flatShading:true}), conf.rocas), conf.rocas, 211, 0.15, 0.6, 0.7);
-  poner(new THREE.InstancedMesh(new THREE.ConeGeometry(1,1.4,5),
-    new THREE.MeshStandardMaterial({color:conf.mata, roughness:1, flatShading:true}), conf.matas), conf.matas, 409, 0.3, 0.9, 0.9);
-}
-function buildProps(b){
-  // ROCAS (instanciadas)
-  if(b.rock>0){
-    const g=new THREE.IcosahedronGeometry(1,0);
-    const m=new THREE.MeshStandardMaterial({color:new THREE.Color(b.ground[0]).multiplyScalar(0.8), roughness:1, flatShading:true});
-    const inst=new THREE.InstancedMesh(g,m,b.rock); inst.castShadow=true; inst.receiveShadow=true;
-    const d=new THREE.Object3D(); let k=0;
-    for(let i=0;i<b.rock*3 && k<b.rock;i++){
-      const x=(h2(i,7)*2-1)*HALF*0.92, z=(h2(i,19)*2-1)*HALF*0.92;
-      if(!placeOK(x,z)) continue;
-      const s=1.4+h2(i,3)*3.6;
-      d.position.set(x, terrainHeight(x,z)+s*0.4, z);
-      d.rotation.set(h2(i,1)*TAU,h2(i,2)*TAU,h2(i,4)*TAU);
-      d.scale.set(s, s*(0.7+h2(i,5)*0.6), s*(0.8+h2(i,6)*0.5));
-      d.updateMatrix(); inst.setMatrixAt(k,d.matrix);
-      if(s>2.6) colliders.push({x,z,r:s*0.8, h:s*1.3});   // h = altura, la usa la línea de vista
-      k++;
-    }
-    inst.count=k; inst.instanceMatrix.needsUpdate=true; propGroup.add(inst);
-  }
-  // ÁRBOLES (pinos low-poly)
-  if(b.tree>0){
-    const trunkG=new THREE.CylinderGeometry(0.3,0.45,3,5);
-    const leafG=new THREE.ConeGeometry(2.4,7,7);
-    const trunkM=new THREE.MeshStandardMaterial({color:0x5b4636,roughness:1,flatShading:true});
-    const leafM=new THREE.MeshStandardMaterial({color:0x2f6b45,roughness:1,flatShading:true});
-    const tI=new THREE.InstancedMesh(trunkG,trunkM,b.tree), lI=new THREE.InstancedMesh(leafG,leafM,b.tree);
-    tI.castShadow=lI.castShadow=true; lI.receiveShadow=true;
-    const d=new THREE.Object3D(); let k=0;
-    for(let i=0;i<b.tree*3 && k<b.tree;i++){
-      const x=(h2(i,31)*2-1)*HALF*0.9, z=(h2(i,53)*2-1)*HALF*0.9;
-      if(!placeOK(x,z)) continue;
-      const y=terrainHeight(x,z), s=0.8+h2(i,9)*0.7;
-      d.position.set(x,y+1.5*s,z); d.rotation.set(0,h2(i,11)*TAU,0); d.scale.setScalar(s); d.updateMatrix(); tI.setMatrixAt(k,d.matrix);
-      d.position.set(x,y+5.5*s,z); d.updateMatrix(); lI.setMatrixAt(k,d.matrix);
-      colliders.push({x,z,r:1.2*s, h:8*s}); k++;
-    }
-    tI.count=lI.count=k; tI.instanceMatrix.needsUpdate=true; lI.instanceMatrix.needsUpdate=true; propGroup.add(tI); propGroup.add(lI);
-  }
-  // EDIFICIOS (ruinas)
-  if(b.bld>0){
-    /* ⚠ EDIFICIOS, NO CAJAS. Eran cubos lisos de un solo color: sin ventanas no
-       hay escala, y un bloque de 100 m parecía una caja de zapatos. Ahora cada
-       uno lleva una fachada de RUINA (una ventana cada 3,5 m, un piso cada
-       3,2 m, la mitad reventadas o tapiadas) con las UV escaladas a SU tamaño
-       y empezando en una ventana distinta, azotea aparte, tizne en la base y
-       escombros al pie. */
-    hacerTexturaRuina();
-    const escombros=[];
-    const g=new THREE.BoxGeometry(1,1,1);
-    const cols=[0x8d8a82,0x9a938a,0x7f8389,0xa39a86,0x8a8f96];
-    const matAzotea=new THREE.MeshStandardMaterial({color:0x4a4c50, roughness:0.95});
-    for(let i=0;i<b.bld;i++){
-      const x=(h2(i,71)*2-1)*HALF*0.86, z=(h2(i,89)*2-1)*HALF*0.86;
-      if(!placeOK(x,z)) continue;
-      const w=6+h2(i,13)*10, dpt=6+h2(i,17)*10, ht=8+h2(i,23)*26;
-      const m=new THREE.MeshStandardMaterial({color:cols[i%cols.length], roughness:0.92, map:TEX_RUINA, vertexColors:true});
-      // geometría propia: las UV de cada cara, en repeticiones de fachada
-      const gb=g.clone(), uv=gb.attributes.uv;
-      const alto=Math.max(1,Math.round(ht*MPU/M_PISO))/8;                 // la textura trae 8 pisos: pisos ENTEROS
-      const ou=Math.floor(h2(i,41)*8)/8, ov=Math.floor(h2(i,43)*8)/8;     // cada edificio empieza en otra ventana
-      for(let k=0;k<uv.count;k++){ const cara=Math.floor(k/4);          // 0,1: ±X · 2,3: ±Y · 4,5: ±Z
-        if(cara===2||cara===3) continue;
-        const ancho=Math.max(1,Math.round((cara<2?dpt:w)*MPU/(M_TRAMO/4)))/8;   // ventanas ENTERAS, una cada 3,5 m
-        uv.setXY(k, ou+uv.getX(k)*ancho, ov+uv.getY(k)*alto); }
-      // tizne: más oscuro abajo (humo, escombro) y un poco arriba
-      const cv=new Float32Array(gb.attributes.position.count*3), pp=gb.attributes.position;
-      for(let k=0;k<pp.count;k++){ const yy=pp.getY(k)+0.5, v=0.62+0.38*Math.min(1,yy*1.6)-(yy>0.9?0.12:0); cv[k*3]=cv[k*3+1]=cv[k*3+2]=v; }
-      gb.setAttribute('color', new THREE.BufferAttribute(cv,3));
-      /* dos grupos (muros y azotea), no seis: three dibuja una llamada por grupo,
-         y con 6 por edificio las ruinas costaban el triple de llamadas */
-      { const ix=gb.index.array, nx=new ix.constructor(36);
-        nx.set(ix.subarray(0,12),0); nx.set(ix.subarray(24,36),12); nx.set(ix.subarray(12,24),24);
-        gb.setIndex(new THREE.BufferAttribute(nx,1)); gb.clearGroups(); gb.addGroup(0,24,0); gb.addGroup(24,12,1); }
-      const box=new THREE.Mesh(gb,[m,matAzotea]); box.castShadow=true; box.receiveShadow=true;
-      box.scale.set(w,ht,dpt);
-      box.position.set(x, terrainHeight(x,z)+ht/2-1, z);
-      box.rotation.y=Math.round(h2(i,29)*4)*Math.PI/8;
-      propGroup.add(box);
-      // escombros: cascotes pegados al muro, más pequeños cuanto más lejos cayeron
-      { const co=Math.cos(box.rotation.y), sn=Math.sin(box.rotation.y);
-        for(let q=0;q<18;q++){ const a=i*37+q, lado=Math.floor(h2(a,3)*4), t=h2(a,5)*2-1, lejos=h2(a,7)*h2(a,9);
-          const fuera=(0.4+lejos*7)*M;
-          let lx,lz;
-          if(lado<2){ lx=(w/2+fuera)*(lado?1:-1); lz=t*dpt/2; } else { lz=(dpt/2+fuera)*(lado===3?1:-1); lx=t*w/2; }
-          escombros.push({ x:x+lx*co+lz*sn, z:z-lx*sn+lz*co, s:(0.7+(1-lejos)*h2(a,11)*2.6)*M, r:h2(a,13)*6.283, v:0.7+h2(a,15)*0.5 });
-        } }
-      /* la FORMA va aparte del radio: el radio (circulo) lo sigue usando el
-         blindado; el dron choca contra la CAJA girada. Con el circulo, una
-         ruina de 16x6 chocaba a 30 m de su cara corta. */
-      colliders.push({x,z,r:Math.max(w,dpt)*0.55, h:ht, base:terrainHeight(x,z)-1,
-        caja:{hw:w/2, hd:dpt/2, rot:box.rotation.y}, rx:Math.hypot(w,dpt)/2});
-    }
-    if(escombros.length){      // UNA llamada de dibujo para todos los cascotes del mapa
-      const im=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),
-        new THREE.MeshStandardMaterial({color:0x8a867e, roughness:1, flatShading:true}), escombros.length);
-      const d=new THREE.Object3D(), cc=new THREE.Color();
-      escombros.forEach((e,k)=>{ d.position.set(e.x, terrainHeight(e.x,e.z)+e.s*0.22, e.z);
-        d.rotation.set(e.r, e.r*1.7, e.r*0.6); d.scale.set(e.s, e.s*0.55, e.s*0.85); d.updateMatrix();
-        im.setMatrixAt(k,d.matrix); im.setColorAt(k, cc.setScalar(e.v)); });
-      im.castShadow=true; im.receiveShadow=true; propGroup.add(im);
-    }
-  }
-}
 
 /* =====================================================================
    TERRENO DEL MUNDO REAL
@@ -4227,6 +4383,16 @@ const ESC_JAMMER =8.0*M/7.0;       // mastil de interferencia: 8 m
      y escudo — que es la que dispara las trazadoras.
    Todo lo que no gira se fusiona por material: ~5 llamadas de dibujo.
    ===================================================================== */
+/* LA SOMBRA DE CONTACTO. Debajo de cualquier máquina no entra la luz del cielo, haga
+   sol o no: es la mancha oscura que dice «esto pesa y está apoyado». El mapa de
+   sombras no la puede dar (es luz ambiente, no sol), así que va pintada. */
+let _txCont=null;
+function sombraContacto(g, ancho, largo, y){
+  if(!_txCont){ const n=64, d=new Uint8Array(n*n*4); for(let j=0;j<n;j++)for(let i=0;i<n;i++){ const x=Math.abs(i/(n-1)*2-1), z=Math.abs(j/(n-1)*2-1), q=Math.hypot(Math.max(0,x-0.52)/0.48,Math.max(0,z-0.60)/0.40), a=Math.max(0,1-q); d[(j*n+i)*4+3]=255*a*a*(3-2*a); }
+    _txCont=new THREE.DataTexture(d,n,n,THREE.RGBAFormat); _txCont.magFilter=THREE.LinearFilter; _txCont.needsUpdate=true; }
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(ancho,largo), new THREE.MeshBasicMaterial({map:_txCont,color:0x000000,transparent:true,opacity:0.72,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}));
+  m.rotation.x=-Math.PI/2; m.position.y=y||0; m.renderOrder=2; m.castShadow=m.receiveShadow=false; m.name='contacto'; g.add(m); return m;
+}
 function buildVehicle(opt){
   const g=new THREE.Group();
   const bodyM =new THREE.MeshStandardMaterial({color:opt.color, roughness:0.72, metalness:0.22, flatShading:true});
@@ -4377,6 +4543,7 @@ function buildVehicle(opt){
 
   E.volcar(g, true);
   g.add(turret);
+  { g.updateMatrixWorld(true); const b=new THREE.Box3().setFromObject(g); sombraContacto(g,(b.max.x-b.min.x)*1.35,(b.max.z-b.min.z)*1.22,0.05); }
   g.scale.setScalar(ESC_UGV);          // 2,4 m de largo, como un UGV de verdad
   // barrelLen se usa en coordenadas de MUNDO, asi que va escalado a mano
   // barrelLen: de la base del montaje a la boca (2,1 con ametralladora, 1,6 con lanzagranadas)
@@ -4654,7 +4821,9 @@ function buildAparato(tipo, color){
   if(tipo.ave) return buildAve(color);
   if(tipo.domain==='surface') return buildBarco(color);
   if(tipo.domain==='sub') return buildSub(color);
-  return buildDrone(color);   // el híbrido sí es un cuadricóptero: vuela y se sumerge
+  const d=buildDrone(color);   // el híbrido sí es un cuadricóptero: vuela y se sumerge
+  if(tipo.tam) d.scale.multiplyScalar(tipo.tam);
+  return d;
 }
 
 
@@ -4689,6 +4858,35 @@ let missionResult=null;
 let sensor=0; const SENSOR_NAMES=['EO','IR-T','NOC']; const heatSprites=[]; let heatTex=null;
 let signal=1, linkAuth=1, linkLost=false, jammed=false, designatedTarget=null;
 const cmdPost=new THREE.Vector3(); let cmdMesh=null;
+/* EL PUESTO DE MANDO. Era un tubo de 36 metros con un plato de 9,4 m de ancho y
+   una bola encima, todo en unidades sueltas: la barra negra que cruzaba la
+   imagen del FPV al despegar era esto. Ahora es lo que lleva un equipo de
+   drones: mástil plegable de 6 m con vientos y dos antenas, una lona, la mesa
+   con la estación, las cajas y el generador. */
+function puestoMando(){
+  const g=new THREE.Group(), mt=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m||0,side:THREE.DoubleSide});
+  const verde=mt(0x4a5238,0.95), lona=mt(0x5d6444,1), negro=mt(0x1c1f22,0.6,0.3), alu=mt(0x8a8f94,0.4,0.8), caja=mt(0x39402c,0.8);
+  const pon=(geoM,mat,x,y,z,rx,ry,rz)=>{ const o=new THREE.Mesh(geoM,mat); o.position.set(x*M,y*M,z*M); o.rotation.set(rx||0,ry||0,rz||0); o.castShadow=o.receiveShadow=true; g.add(o); return o; };
+  const cil=(a,b,h)=>new THREE.CylinderGeometry(a*M,b*M,h*M,8), cub=(x,y,z)=>new THREE.BoxGeometry(x*M,y*M,z*M);
+  const barra=(a,b,r,mat)=>{ const A=new THREE.Vector3(...a).multiplyScalar(M), B=new THREE.Vector3(...b).multiplyScalar(M), o=new THREE.Mesh(new THREE.CylinderGeometry(r*M,r*M,A.distanceTo(B),5),mat); o.position.copy(A).lerp(B,0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),B.sub(A).normalize()); g.add(o); };
+  // mástil en tres tramos, trípode y vientos
+  pon(cil(0.035,0.035,2.2),alu,0,1.1,0); pon(cil(0.028,0.028,2.0),alu,0,3.1,0); pon(cil(0.020,0.020,1.9),alu,0,5.0,0);
+  for(let k=0;k<3;k++){ const a=k/3*TAU; barra([0,1.0,0],[Math.cos(a)*0.8,0,Math.sin(a)*0.8],0.018,alu); barra([0,4.2,0],[Math.cos(a)*2.6,0,Math.sin(a)*2.6],0.004,negro); }
+  // antena de placa (direccional), las dos de hongo del video y la caja del transmisor
+  const placa=pon(cub(0.22,0.22,0.04),mt(0xd8dad6,0.7),0.12,5.55,0.10,-0.12,0.6,0); placa.castShadow=true;
+  for(const s of [-1,1]){ pon(cil(0.006,0.006,0.16),negro,s*0.13,6.02,0); pon(new THREE.SphereGeometry(0.035*M,8,5),mt(0xb4342c,0.6),s*0.13,6.11,0); }
+  pon(cub(0.34,0.03,0.05),negro,0,5.93,0); pon(cub(0.16,0.24,0.10),negro,-0.02,5.2,0.10);
+  // lona sobre cuatro palos
+  const tl=new THREE.PlaneGeometry(4.2*M,3.2*M,8,6), p=tl.attributes.position; for(let i=0;i<p.count;i++){ const u=p.getX(i)/(2.1*M), v=p.getY(i)/(1.6*M); p.setZ(i,(0.38*(1-Math.abs(v))-0.20*(1-u*u)*(1-Math.abs(v))+0.05*Math.sin(u*7+v*5))*M); } tl.rotateX(-Math.PI/2); tl.computeVertexNormals();
+  pon(tl,lona,2.9,2.05,-0.6); for(const [x,z] of [[0.85,-2.15],[4.95,-2.15],[0.85,0.95],[4.95,0.95]]) pon(cil(0.025,0.025,2.1),negro,x,1.03,z);
+  // mesa, estación con su pantalla y su visera, cajas y generador
+  pon(cub(1.5,0.04,0.7),caja,2.8,0.74,-1.0); for(const s of [-1,1]) for(const q of [-1,1]) pon(cub(0.04,0.74,0.04),negro,2.8+s*0.7,0.37,-1.0+q*0.3);
+  pon(cub(0.46,0.32,0.03),negro,2.7,0.94,-1.1,-0.25,0,0); const pan=new THREE.Mesh(new THREE.PlaneGeometry(0.42*M,0.27*M),new THREE.MeshBasicMaterial({color:0x4a7f8c})); pan.position.set(2.7*M,0.945*M,-1.08*M); pan.rotation.x=-0.25; g.add(pan);
+  pon(cub(0.8,0.42,0.5),verde,4.2,0.21,-1.5,0,0.2,0); pon(cub(0.8,0.36,0.5),verde,4.15,0.60,-1.5,0,0.05,0); pon(cub(0.62,0.40,0.45),verde,1.4,0.20,0.5,0,-0.4,0);
+  pon(cub(0.75,0.5,0.45),mt(0x7a2c22,0.7,0.2),5.9,0.30,0.9,0,0.5,0); pon(cil(0.03,0.03,0.25),negro,6.1,0.62,0.8);
+  const luz=new THREE.Mesh(new THREE.SphereGeometry(0.03*M,6,5),new THREE.MeshStandardMaterial({color:0xff3b46,emissive:0xff3b46,emissiveIntensity:2})); luz.position.set(0,6.02*M,0); g.add(luz);
+  return g;
+}
 /* motor de física de terceros (cannon-es, carga diferida y opcional) */
 let CANNON=null, physWorld=null, physReady=false;
 const physBodies=[], barrelQueue=[]; let tankBody=null;
@@ -4719,33 +4917,150 @@ function aplicarViento(w){
   windVec.set(-Math.sin(dir), 0, -Math.cos(dir)).multiplyScalar(vel*M);   // sopla HACIA el lado contrario
 }
 
+/* ⚠ UNA SOLA LUZ BREVE, Y SIEMPRE EN LA ESCENA. Cada disparo y cada explosión
+   creaba su PointLight y la quitaba a los 50 ms. three compila los sombreadores
+   según CUÁNTAS luces hay: pasar de 0 a 1 a 2 obligaba a recompilar todos los
+   materiales en pleno vuelo (medido el 25-dic con el perfilador: trancones de
+   hasta 2 segundos al empezar a disparar). Ahora hay una luz fija, apagada, que
+   se muda a donde haga falta: el número de luces no cambia nunca. */
+let LUZ=null, _luzT=0, _luzVida=1, _luzI=0;
+function luzBreve(p, color, fuerza, alcance, vida){
+  if(!LUZ) return;
+  if(LUZ.intensity>fuerza*1.5) return;                 // ya hay una más fuerte encendida: esa manda
+  LUZ.color.set(color); LUZ.position.copy(p); LUZ.distance=alcance;
+  _luzI=fuerza; _luzT=0; _luzVida=vida; LUZ.intensity=fuerza;
+}
+function actualizarLuz(dt){
+  if(!LUZ || LUZ.intensity<=0) return;
+  _luzT+=dt; LUZ.intensity=Math.max(0,_luzI*(1-_luzT/_luzVida));
+}
 /* pools de efectos simples */
 /* ⚠ AQUÍ 'size' ES EL DIÁMETRO DE LA EXPLOSIÓN EN METROS. Lo era en la cabeza
    de quien lo escribió, pero el código lo usaba como UNIDADES, y una unidad son
    5,22 m: un obús de 90 mm pintaba una bola de fuego de 161 m de diámetro y un
    anillo de choque de 331 m, sobre un tanque de 2,4 m. Todo lo que se dibuja
    aquí pasa por U, que es 'size' convertido a unidades del mundo. */
+/* ---------------------------------------------------------------------
+   EL FUEGO SE PINTA CON LUZ, NO CON UNA BOLA.
+   La explosión era una esfera naranja lisa y un anillo blanco en el suelo:
+   se leía como un disco, no como algo que revienta. Ahora son capas, las
+   mismas que tiene una explosión de verdad y en su orden:
+     1. DESTELLO blanco, 0,1 s (lo que quema el sensor).
+     2. LLAMARADAS que se suman a lo que hay detrás (por eso el centro sale
+        blanco y el borde naranja) y se enfrían: amarillo → naranja → rojo.
+     3. CHISPAS con gravedad.
+     4. HUMO oscuro que sube y se va con el viento.
+     5. El suelo queda TIZNADO.
+   Los colores van POR ENCIMA de 1 a propósito: el tono ACES y el resplandor
+   hacen el resto (ver la curva S del acabado: antes eso salía negro).
+   --------------------------------------------------------------------- */
+let fuegoTex=null, quemaTex=null;
+function _manchaTex(rgb, a0, borde, medio){
+  medio=medio||0.45;                 // cuánta opacidad queda a medio radio: el fuego es denso, el hollín no
+  const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d');
+  const bola=(x,y,r,a)=>{ const rg=g.createRadialGradient(x,y,0,x,y,r);
+    rg.addColorStop(0,'rgba('+rgb+','+a+')'); rg.addColorStop(0.5,'rgba('+rgb+','+(a*medio).toFixed(3)+')'); rg.addColorStop(1,'rgba('+rgb+',0)');
+    g.fillStyle=rg; g.fillRect(x-r,y-r,r*2,r*2); };
+  bola(32,32,borde,a0);
+  // grumos alrededor: sin ellos es un círculo perfecto y se nota que es un sello
+  for(let k=0;k<10;k++){ const a=Math.random()*TAU, d=5+Math.random()*9; bola(32+Math.cos(a)*d, 32+Math.sin(a)*d, 6+Math.random()*7, a0*0.6); }
+  return new THREE.CanvasTexture(c);
+}
+const _cExp=new THREE.Color(), _pe=new THREE.Vector3();
+/* una llamarada: nace pequeña y caliente, crece, sube y se enfría */
+function llamarada(p, diam, vida, retraso, sube, frio){
+  if(!fuegoTex) fuegoTex=_manchaTex('255,255,255', 1.0, 29, 0.8);
+  /* ⚠ MEZCLA NORMAL, NO ADITIVA. Sumado al fondo, el fuego sobre arena o nieve
+     sale siempre BLANCO (medido: una bola de leche). Con mezcla normal el
+     naranja TAPA lo que hay detrás, y como su color pasa de 1 sigue brillando
+     y soltando resplandor. Solo el destello inicial y las chispas se suman. */
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:fuegoTex, transparent:true, depthWrite:false, rotation:Math.random()*TAU}));
+  sp.material.color.setRGB(2.6,1.15,0.22);
+  sp.position.copy(p); sp.scale.setScalar(diam*0.35); sp.visible=!(retraso>0); scene.add(sp);
+  effects.push({mesh:sp, t:-(retraso||0), espera:retraso>0, life:vida, size:diam, kind:'fuego', rise:sube||0, frio:frio||null});
+}
+function destello(p, diam, vida, frio, fuerza){
+  if(!fuegoTex) fuegoTex=_manchaTex('255,255,255', 1.0, 29, 0.8);
+  const m=new THREE.SpriteMaterial({map:fuegoTex, blending:THREE.AdditiveBlending, transparent:true, depthWrite:false, rotation:Math.random()*TAU});
+  const f=fuerza||1; if(frio) m.color.copy(frio).multiplyScalar(3*f); else m.color.setRGB(3.4*f, 2.8*f, 1.9*f);
+  const sp=new THREE.Sprite(m); sp.position.copy(p); sp.scale.setScalar(diam*0.6); scene.add(sp);
+  effects.push({mesh:sp, t:0, life:vida, size:diam, kind:'destello'});
+}
+/* chispas: UNA nube de puntos por explosión (una llamada de dibujo), con gravedad */
+function chispas(p, cuantas, vel, vida, frio){
+  const pos=new Float32Array(cuantas*3), v=new Float32Array(cuantas*3);
+  for(let k=0;k<cuantas;k++){ pos[k*3]=p.x; pos[k*3+1]=p.y; pos[k*3+2]=p.z;
+    const a=Math.random()*TAU, el=0.2+Math.random()*1.15, sp=vel*(0.4+Math.random()*0.8);
+    v[k*3]=Math.cos(a)*Math.cos(el)*sp; v[k*3+1]=Math.sin(el)*sp; v[k*3+2]=Math.sin(a)*Math.cos(el)*sp; }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  if(!fuegoTex) fuegoTex=_manchaTex('255,255,255', 1.0, 29, 0.8);
+  const m=new THREE.PointsMaterial({size:0.24*M, map:fuegoTex, blending:THREE.AdditiveBlending, transparent:true, depthWrite:false, sizeAttenuation:true});
+  if(frio) m.color.copy(frio).multiplyScalar(3.5); else m.color.setRGB(5.0, 2.6, 0.7);
+  const pts=new THREE.Points(g,m); pts.frustumCulled=false; scene.add(pts);
+  effects.push({mesh:pts, t:0, life:vida, kind:'chispas', vel:v});
+}
+/* EL SUELO QUEDA TIZNADO. 28 manchas en anillo (la más vieja se recicla), todas
+   en UNA llamada de dibujo, tumbadas sobre la pendiente. */
+let QUEMA=null, _quemaIdx=0; const QUEMA_MAX=28;
+const _qm4=new THREE.Matrix4(), _qq=new THREE.Quaternion(), _qq2=new THREE.Quaternion(), _qn=new THREE.Vector3(), _qp=new THREE.Vector3(), _qs=new THREE.Vector3();
+function quemarSuelo(p, radio){
+  const gy=terrainHeight(p.x,p.z);
+  if(p.y-gy>2.5*M) return;                                    // reventó en el aire: no tizna
+  if(water && water.visible && gy<water.position.y) return;   // ni el agua
+  if(!QUEMA){ if(!quemaTex) quemaTex=_manchaTex('0,0,0', 0.85, 27);
+    const g=new THREE.PlaneGeometry(2,2); g.rotateX(-Math.PI/2);
+    QUEMA=new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({map:quemaTex, transparent:true, opacity:0.74,
+      depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2}), QUEMA_MAX);
+    QUEMA.instanceMatrix.setUsage(THREE.DynamicDrawUsage); QUEMA.count=0; QUEMA.frustumCulled=false; scene.add(QUEMA); }
+  const d=0.4;                                                // la normal sale de dos diferencias de altura
+  _qn.set(terrainHeight(p.x-d,p.z)-terrainHeight(p.x+d,p.z), 2*d, terrainHeight(p.x,p.z-d)-terrainHeight(p.x,p.z+d)).normalize();
+  _qq.setFromUnitVectors(UP,_qn).multiply(_qq2.setFromAxisAngle(UP, Math.random()*TAU));
+  _qm4.compose(_qp.set(p.x, gy+0.03, p.z), _qq, _qs.set(radio,1,radio));
+  QUEMA.setMatrixAt(_quemaIdx%QUEMA_MAX, _qm4); _quemaIdx++;
+  QUEMA.count=Math.min(QUEMA_MAX,_quemaIdx); QUEMA.instanceMatrix.needsUpdate=true;
+}
 function spawnExplosion(p, size, color){
   size=size||8;
   const U=size*M;                     // el mismo tamaño, en unidades del mundo
   /* Un solo sitio para todo lo que revienta. Por debajo de 2,6 m no es una
      explosion: es una bala pegando, y suena distinto. */
   if(size<2.6) SONIDO.impacto(p); else SONIDO.explosion(p, size);
-  // bola de fuego: crece hasta 'size' metros de diámetro (radio 1 × 1,4 × U/2,8)
-  const fb=new THREE.Mesh(new THREE.SphereGeometry(1,12,10), new THREE.MeshBasicMaterial({color:color||0xffa53a, transparent:true, opacity:1}));
-  fb.position.copy(p); scene.add(fb); effects.push({mesh:fb, t:0, life:0.5, size:U/2.8, kind:'boom'});
+  _cExp.set(color||0xffa53a);
+  const frio=(_cExp.b>_cExp.r) ? _cExp.clone() : null;      // las azules (enlace, compañero) no son fuego
+  if(size<2.6){
+    /* UN IMPACTO: una chispa de 70 ms y nada más. Antes cada bala dejaba una
+       esfera con su anillo de choque Y una luz: a doce balas por segundo eran
+       doce luces por segundo, y sobre la arena se leía como una bola blanca. */
+    destello(p, U*1.6, 0.07, frio, size<1?0.55:1);
+    if(size>=1.2) luzBreve(p, color||0xffa040, 4, U*5, 0.12);
+    return;
+  }
+  const gy=terrainHeight(p.x,p.z), cerca=(p.y-gy)<2.5*M;
+  _pe.copy(p); if(cerca) _pe.y=Math.max(p.y, gy+U*0.28);     // el centro del fuego, no enterrado
+  destello(_pe, U*1.9, 0.10, frio);
+  const nF=clamp(Math.round(size/2)+1, 3, 7), c0=_pe.clone();
+  for(let k=0;k<nF;k++){
+    _pe.set(c0.x+(Math.random()-0.5)*U*0.45, c0.y+Math.random()*U*0.3, c0.z+(Math.random()-0.5)*U*0.45);
+    llamarada(_pe, U*(0.6+Math.random()*0.45), 0.42+Math.random()*0.4, k*0.022, (1.2+Math.random()*2.4)*M, frio);
+  }
   // luz breve
-  const light=new THREE.PointLight(color||0xffa040, 5, U*4); light.position.copy(p); scene.add(light);
-  effects.push({mesh:light, t:0, life:0.3, kind:'light'});
-  // onda de choque (anillo en el suelo): llega a 1,2 veces la bola
-  const rg=new THREE.Mesh(new THREE.RingGeometry(0.5,1,28), new THREE.MeshBasicMaterial({color:0xfff2c8, transparent:true, opacity:0.7, side:THREE.DoubleSide}));
-  rg.rotation.x=-Math.PI/2; rg.position.copy(p); rg.position.y=terrainHeight(p.x,p.z)+0.4*M; scene.add(rg);
-  effects.push({mesh:rg, t:0, life:0.5, size:U*0.67, kind:'ring'});
-  /* Columna de humo. El color estuvo en 0x3a3a42 (58,58,66) y estos sprites NO
-     reciben luz: con el tono ACES del juego eso sale casi negro, y como crecían
-     hasta 67 m y subían a 26 m/s, lo que se veía eran bolas negras trepando por
-     el cielo. Un humo de explosión es gris cálido y sube a unos 6 m/s. */
-  if(size>6){ for(let i=0;i<3;i++) smokePuff(p.clone().add(new THREE.Vector3((Math.random()-0.5)*U*0.3, i*U*0.35, (Math.random()-0.5)*U*0.3)), i?0x8b8378:0xa89478, U*(0.7+i*0.2), 1.6+i*0.4, (6-i)*M); }
+  luzBreve(c0, color||0xffa040, 5, U*4, 0.3);
+  if(size>=5) chispas(c0, Math.min(22, 6+Math.round(size*1.4)), (7+size*0.7)*M, 0.95, frio);
+  if(size>6 && cerca){
+    // onda de polvo a ras de suelo (no un aro blanco) y la mancha que queda
+    const cp=(biome&&biome.ground&&!REAL)?biome.ground[0]:0xc9b79a;
+    const rg=new THREE.Mesh(new THREE.RingGeometry(0.72,1,28), new THREE.MeshBasicMaterial({color:cp, transparent:true, opacity:0.3, side:THREE.DoubleSide, depthWrite:false}));
+    rg.rotation.x=-Math.PI/2; rg.position.set(p.x, gy+0.4*M, p.z); scene.add(rg);
+    effects.push({mesh:rg, t:0, life:0.4, size:U*0.42, kind:'ring'});     // llega a ~0,75 del diámetro: más grande era un disco pintado en el suelo
+    quemarSuelo(p, U*0.5);
+  }
+  /* Columna de humo. Estos sprites NO reciben luz: muy oscuros y muy grandes
+     eran "bolas negras trepando por el cielo" (llegaban a 67 m y subían a
+     26 m/s). El tamaño va en metros y suben a unos 4 m/s; el primero, el del
+     combustible, es el más oscuro, y los siguientes se aclaran. */
+  if(size>6){ const tonos=[0x4a443e,0x655e56,0x7d756b,0x8b8378];
+    for(let k=0;k<4;k++){ _pe.set(c0.x+(Math.random()-0.5)*U*0.3, c0.y+k*U*0.22, c0.z+(Math.random()-0.5)*U*0.3);
+      smokePuff(_pe.clone(), tonos[k], U*(0.75+k*0.18), 1.9+k*0.45, (5-k*0.6)*M, 0.12+k*0.16); } }
   /* ⚠ LA ONDA VA ANTES QUE LOS ESCOMBROS, Y NO ES CAPRICHO. Los escombros
      nacen a 1 unidad del centro de la explosión; si la onda se aplica después,
      los pilla a d≈1 y les mete el impulso máximo: salían disparados a 240 m/s y
@@ -4758,9 +5073,59 @@ function spawnExplosion(p, size, color){
      flotando a la vez. Ahora el autocañón (7) no genera ninguno. */
   if(size>8){
     const nD=Math.min(4, Math.floor(size/5));
-    if(physReady){ for(let i=0;i<nD;i++) spawnPhysChunk(p, size); }
-    else { for(let i=0;i<nD;i++) spawnDebris(p, size); }
+    if(physReady){ for(let k=0;k<nD;k++) spawnPhysChunk(p, size); }
+    else { for(let k=0;k<nD;k++) spawnDebris(p, size); }
   }
+}
+/* ---------------------------------------------------------------------
+   RESTOS. Un vehículo destruido no se desintegra: antes la malla se escondía
+   y lo único que quedaba de un blindado era un aro en el suelo. Ahora el casco
+   se queda donde murió, QUEMADO (los mismos materiales, clonados y tiznados —
+   nunca los originales: buildVehicle comparte geometrías y otros enemigos
+   pueden compartir material), ladeado, ardiendo unos 20 s y humeando un minuto.
+   Arden como mucho 4 a la vez: el quinto apaga al más viejo. El humo se va con
+   el viento, que es la manga de viento más vieja del campo de batalla.
+   --------------------------------------------------------------------- */
+const RESTOS=[], _matQuemado=new Map(), _rp=new THREE.Vector3();
+function quemarMalla(raiz){
+  const una=(m)=>{ let q=_matQuemado.get(m.uuid);
+    if(!q){ q=m.clone();
+      if(q.color){ const l=(q.color.r+q.color.g+q.color.b)/3; q.color.setRGB(0.030+l*0.10, 0.027+l*0.085, 0.025+l*0.075); }
+      if(q.emissive){ q.emissive.setRGB(0,0,0); q.emissiveIntensity=0; }
+      if(q.metalness!==undefined) q.metalness=Math.min(q.metalness,0.25);
+      if(q.roughness!==undefined) q.roughness=0.95;
+      _matQuemado.set(m.uuid,q); }
+    return q; };
+  raiz.traverse(o=>{ if(!o.isMesh || !o.material) return;
+    o.material = Array.isArray(o.material) ? o.material.map(una) : una(o.material); });
+}
+function dejarRestos(e){
+  quemarMalla(e.mesh);
+  e.mesh.rotation.z+=(Math.random()-0.5)*0.24; e.mesh.rotation.x+=(Math.random()-0.5)*0.16;
+  e.mesh.position.y-=0.10*M;                                  // hundido: ya no rueda
+  const ardiendo=RESTOS.filter(r=>r.t<r.fuego);
+  if(ardiendo.length>=4) ardiendo[0].fuego=ardiendo[0].t;     // el más viejo se apaga
+  const esc=clamp(e.radius/(1.8*M), 0.45, 1.3);
+  RESTOS.push({ pos:e.pos.clone(), ancho:e.radius*0.9, alto:e.radius*0.55, esc, t:0,
+    fuego:(16+Math.random()*8), humo:(55+Math.random()*15), af:0, ah:0 });
+}
+function actualizarRestos(dt){
+  for(const r of RESTOS){ r.t+=dt;
+    if(r.t<r.fuego){ r.af-=dt;
+      if(r.af<=0){ r.af=0.085+Math.random()*0.06;
+        const k=1-r.t/r.fuego;                                // el fuego mengua
+        _rp.set(r.pos.x+(Math.random()-0.5)*r.ancho, r.pos.y+r.alto*(0.7+Math.random()*0.6), r.pos.z+(Math.random()-0.5)*r.ancho);
+        llamarada(_rp, (1.5+Math.random()*1.5)*M*r.esc*(0.45+0.55*k), 0.42+Math.random()*0.3, 0, (1.6+Math.random()*1.5)*M); } }
+    if(r.t<r.humo){ r.ah-=dt;
+      if(r.ah<=0){ const k=r.t/r.humo; r.ah=0.26+k*1.1;
+        _rp.set(r.pos.x+(Math.random()-0.5)*r.ancho*0.6, r.pos.y+r.alto*1.5, r.pos.z+(Math.random()-0.5)*r.ancho*0.6);
+        smokePuff(_rp.clone(), r.t<r.fuego?0x45403b:0x6f6a63, (2.3+Math.random()*1.5)*M*r.esc, 2.6+Math.random()*1.3, (2.2+Math.random())*M); } }
+  }
+}
+function limpiarRestos(){
+  RESTOS.length=0;
+  for(const q of _matQuemado.values()) q.dispose(); _matQuemado.clear();
+  if(QUEMA){ QUEMA.count=0; _quemaIdx=0; }
 }
 /* Escombro sin motor de física (solo si cannon-es no cargó). Mismas medidas
    que spawnPhysChunk: en metros, no en unidades. */
@@ -4784,11 +5149,11 @@ function makeSmokeTex(){ const c=document.createElement('canvas'); c.width=c.hei
   const rg=g.createRadialGradient(32,32,1,32,32,32); rg.addColorStop(0,'rgba(255,255,255,.95)'); rg.addColorStop(.45,'rgba(255,255,255,.4)'); rg.addColorStop(1,'rgba(255,255,255,0)');
   g.fillStyle=rg; g.beginPath(); g.arc(32,32,32,0,TAU); g.fill(); return new THREE.CanvasTexture(c); }
 /* humo volumétrico: sprites suaves que encaran a la cámara, crecen y suben */
-function smokePuff(p, color, size, life, rise){
+function smokePuff(p, color, size, life, rise, retraso){
   if(!smokeTex) smokeTex=makeSmokeTex();
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex, color:color, transparent:true, opacity:0.75, depthWrite:false, rotation:Math.random()*TAU}));
-  s.position.copy(p); s.scale.setScalar(size*0.4); scene.add(s);
-  effects.push({mesh:s, t:0, life:life, size:size, kind:'puff', rise:rise==null?3:rise});
+  s.position.copy(p); s.scale.setScalar(size*0.4); s.visible=!(retraso>0); scene.add(s);
+  effects.push({mesh:s, t:-(retraso||0), espera:retraso>0, life:life, size:size, kind:'puff', rise:rise==null?3:rise});
 }
 function spawnSmoke(p){ for(let i=0;i<2;i++) smokePuff(p.clone().add(new THREE.Vector3((Math.random()-0.5)*2*M,Math.random()*1.5*M,(Math.random()-0.5)*2*M)), 0x9aa0aa, 7*M, 1.6, 4*M); }
 function spawnDust(x,y,z){
@@ -4797,20 +5162,37 @@ function spawnDust(x,y,z){
   smokePuff(new THREE.Vector3(x,y,z), col.getHex(), 2*M, 0.9, 1.2*M);
 }
 function updateEffects(dt){
+  actualizarLuz(dt);
   for(let i=effects.length-1;i>=0;i--){
-    const e=effects[i]; e.t+=dt; const k=e.t/e.life;
+    const e=effects[i]; e.t+=dt;
+    if(e.t<0) continue;                                   // todavía no le toca (capas escalonadas de una explosión)
+    if(e.espera){ e.espera=false; e.mesh.visible=true; }
+    const k=e.t/e.life;
     if(k>=1){ scene.remove(e.mesh); if(e.mesh.geometry)e.mesh.geometry.dispose(); if(e.mesh.material)e.mesh.material.dispose(); effects.splice(i,1); continue; }
     if(e.kind==='boom'){ const s=e.size*(0.3+k*1.1); e.mesh.scale.setScalar(s); e.mesh.material.opacity=1-k; e.mesh.material.color.setRGB(1, 0.6-0.5*k, 0.2-0.2*k); }
     else if(e.kind==='smoke'){ e.mesh.scale.setScalar(e.size*(0.4+k)); e.mesh.material.opacity=0.7*(1-k); e.mesh.position.y+=dt*3; }
     else if(e.kind==='vaina'){ const u=e.mesh.userData.vel; u.y-=9.81*M*dt; e.mesh.position.addScaledVector(u,dt); e.mesh.rotation.x+=dt*25;
       const gy=terrainHeight(e.mesh.position.x,e.mesh.position.z); if(e.mesh.position.y<gy){ e.mesh.position.y=gy; u.set(0,0,0); } }
     else if(e.kind==='espuma'){ e.mesh.scale.setScalar(e.size*(0.4+k*1.2)); e.mesh.material.opacity=(e.mesh.material.opacity>0?1:1)*0.55*(1-k); }
-    else if(e.kind==='puff'){ e.mesh.scale.setScalar(e.size*(0.3+k*1.3)); e.mesh.material.opacity=0.75*(1-k*k); e.mesh.position.y+=e.rise*dt; e.mesh.material.rotation+=dt*0.4; }
-    else if(e.kind==='ring'){ const s=e.size*(0.3+k*1.5); e.mesh.scale.setScalar(s); e.mesh.material.opacity=0.7*(1-k*k); }
+    else if(e.kind==='puff'){ e.mesh.scale.setScalar(e.size*(0.3+k*1.3)); e.mesh.material.opacity=0.75*(1-k*k); e.mesh.position.y+=e.rise*dt; e.mesh.material.rotation+=dt*0.4;
+      // el humo se va con el viento: nace quieto y lo va cogiendo
+      const kv=Math.min(1,k*1.8)*dt; e.mesh.position.x+=windVec.x*kv; e.mesh.position.z+=windVec.z*kv; }
+    /* llamarada: crece rápido al principio, sube, y se enfría de blanco-amarillo
+       a naranja y a rojo oscuro. Los valores pasan de 1: es luz, no pintura. */
+    else if(e.kind==='fuego'){ const ks=1-(1-k)*(1-k); e.mesh.scale.setScalar(e.size*(0.35+0.65*ks)); e.mesh.position.y+=e.rise*dt;
+      const c=e.mesh.material.color;
+      if(e.frio){ c.copy(e.frio).multiplyScalar(3.0-2.6*k); }
+      else if(k<0.3){ const u=k/0.3; c.setRGB(2.6-0.6*u, 1.15-0.55*u, 0.22-0.14*u); }       // amarillo → naranja
+      else { const u=(k-0.3)/0.7; c.setRGB(2.0-1.6*u, 0.6-0.52*u, 0.08-0.055*u); }          // naranja → rojo hollín
+      e.mesh.material.opacity = k<0.5 ? 0.92 : 0.92*(1-(k-0.5)/0.5); }
+    else if(e.kind==='destello'){ e.mesh.scale.setScalar(e.size*(0.6+0.4*k)); e.mesh.material.opacity=1-k*k; }
+    else if(e.kind==='chispas'){ const a=e.mesh.geometry.attributes.position, v=e.vel, gdt=9.81*M*dt;
+      for(let j=0;j<a.count;j++){ v[j*3+1]-=gdt; a.setXYZ(j, a.getX(j)+v[j*3]*dt, a.getY(j)+v[j*3+1]*dt, a.getZ(j)+v[j*3+2]*dt); }
+      a.needsUpdate=true; e.mesh.material.opacity=1-k*k; }
+    else if(e.kind==='ring'){ const s=e.size*(0.3+k*1.5); e.mesh.scale.setScalar(s); e.mesh.material.opacity=0.3*(1-k)*(1-k); }
     else if(e.kind==='tracer'){ e.mesh.material.opacity=0.9*(1-k); }
     // el fogonazo se apaga de golpe y encoge: dura 45 ms, no medio segundo
     else if(e.kind==='fogonazo'){ e.mesh.material.opacity=1-k*k; e.mesh.scale.multiplyScalar(1+dt*6); }
-    else if(e.kind==='light'){ if(e.i0===undefined)e.i0=e.mesh.intensity; e.mesh.intensity=e.i0*(1-k); }
     else if(e.kind==='debris'){ e.vel.y-=9.81*M*dt; e.mesh.position.addScaledVector(e.vel,dt);
       const gy=terrainHeight(e.mesh.position.x,e.mesh.position.z)+0.2*M;
       if(e.mesh.position.y<gy){ e.mesh.position.y=gy; if(e.vel.y<0)e.vel.y*=-0.35; e.vel.x*=0.6; e.vel.z*=0.6; e.av.multiplyScalar(0.6); }
@@ -5005,7 +5387,7 @@ function updateProjectiles(dt){
            Ahora deja lo que deja de verdad: una chispa y un salpicón de polvo. */
         else if(p.kind==='bala'){
           spawnExplosion(hit.p, 0.55, 0xffe0a0);
-          if(!hit.target && Math.random()<0.5) spawnDust(hit.p.x, hit.p.y+0.2, hit.p.z);
+          if(!hit.target && !hit.player && !hit.dron && !hit.ally) spawnDust(hit.p.x, hit.p.y+0.2*M, hit.p.z);   // en tierra, cada bala levanta su polvo
         }
         else spawnExplosion(hit.p, 2.4, 0xffc060);
       }
@@ -5201,7 +5583,8 @@ function pickWaypoint(e){ const a=Math.random()*TAU, r=30+Math.random()*120; e.w
 function damageEnemy(e, dmg){
   if(!e.alive) return; e.hp-=dmg;
   if(e.ia) IA.anotarDanio(e);                       // le están disparando → puede buscar cobertura
-  if(e.hp<=0){ e.alive=false; e.mesh.visible=false; if(e.ia) IA.cambiar(e,'DESTRUIDO','destruido');
+  if(e.hp<=0){ e.alive=false; if(e.ia) IA.cambiar(e,'DESTRUIDO','destruido');
+    if(e.air) e.mesh.visible=false; else dejarRestos(e);   // lo que vuela se desintegra; lo que rueda se queda ardiendo
     spawnExplosion(e.pos, e.air?5:9, 0xffa040); spawnSmoke(e.pos);   // metros
     killCount.enemy++; killCount[e.tag]=(killCount[e.tag]||0)+1;
     const nm = e.kind==='airdrone'?'Dron derribado' : e.kind==='jammer'?'Jammer destruido · enlace libre'
@@ -5242,7 +5625,7 @@ const IA=(function(){
     const dx=b.x-a.x, dz=b.z-a.z, L2=dx*dx+dz*dz;
     if(L2>1e-6){
       // solo los obstáculos de las celdas que atraviesa el rayo (rejilla espacial)
-      const L=Math.sqrt(L2), muestras=Math.min(60, Math.ceil(L/(CELL*0.5))+1);
+      const L=Math.sqrt(L2), muestras=Math.min(180, Math.ceil(L/(CELL*0.5))+1);
       _seen.clear();
       for(let s=0;s<=muestras;s++){
         const t=s/muestras;
@@ -5250,12 +5633,7 @@ const IA=(function(){
         for(const i of list){
           if(_seen.has(i)) continue; _seen.add(i);
           const c=colliders[i];
-          const tt=((c.x-a.x)*dx+(c.z-a.z)*dz)/L2; if(tt<=0||tt>=1) continue;
-          const px=a.x+dx*tt, pz=a.z+dz*tt;
-          if(Math.hypot(px-c.x,pz-c.z) < c.r){
-            const py=lerp(a.y,b.y,tt);
-            if(py < terrainHeight(c.x,c.z)+(c.h||4)) return true;    // lo tapa un obstáculo
-          }
+          if(rayoTapa(c,a,b,dx,dz,L2)) return true;                  // lo tapa un obstáculo
         }
       }
     }
@@ -5288,6 +5666,11 @@ const IA=(function(){
   function alcanceEfectivo(u,t){
     const P=CONFIG_IA.PERCEPCION; let a=u.ia.sensor.alcance;
     if(t.obj===player && stats && stats.stealth) a*=stats.stealth;      // motor silencioso
+    /* ⚠ VOLANDO PERFECTO SE PERDÍA LA MISIÓN 8 EN 43 SEGUNDOS: los drones enemigos
+       veían a 1,2 km el blindado vacío y lo mataban mientras la persona pilotaba
+       lejos. Parado, con el motor apagado y junto a la carpa del puesto, se le
+       encuentra a un tercio de la distancia; a los 8 s de soltarlo, no antes. */
+    if(t.obj===player){ if(mode==='tank') player.tTripulado=missionTime; else if(!(missionTime>=player.tTripulado && missionTime-player.tTripulado<8)) a*=0.33; }
     /* EL AVE ESPÍA. Aquí es donde su forma de pájaro deja de ser un adorno: la
        IA la detecta a un tercio de la distancia. No es invisible —si te acercas
        te ven igual— pero puedes observar desde donde otro dron ya estaría
@@ -5343,7 +5726,8 @@ const IA=(function(){
     for(const [,c] of u.ia.contacts){
       if(!c.visible || c.certeza<1) continue;
       const d=u.pos.distanceTo(c.pos);
-      const s=c.certeza*120 - d*0.6 + (c.tipo==='ugv'?45:0) + (c.tipo==='tank'?35:0) + (c.tipo==='torreta'?25:0);
+      const s=c.certeza*120 - d*0.6 + (c.tipo==='ugv'?45:0) + (c.tipo==='tank'?35:0) + (c.tipo==='torreta'?25:0)
+        + (u.air && c.obj===drone ? 80 : 0);          // un dron de caza va por el dron que tiene enfrente, no por el blindado parado
       if(s>bs){ bs=s; best=c; }
     }
     return best;
@@ -5648,15 +6032,23 @@ function moverUnidad(e, orden, dt){
       else if(L>llegada){ rumbo=Math.atan2(dx,dz); vObj=(mirar?0.55:0.95)*(orden.prisa||1); }
     }
     e.parado = vObj===0;
+    if(e.desvT>0 && vObj>0) rumbo+=e.desvS*1.35;          // rodeando lo que le cerró el paso
     const err=angDiff(rumbo, e.yaw), giroMax=0.6*dt;
     e.yaw += clamp(err, -giroMax, giroMax);
+    if(e.desvT>0) e.desvT-=dt;
     const vRumbo = Math.abs(err)>1.05 ? 0 : vObj*Math.max(0,Math.cos(err));
     e.spd = damp(e.spd||0, vRumbo, vRumbo>(e.spd||0)?0.9:2.2, dt);
     if(e.spd>0.01){
       e.vel.set(Math.sin(e.yaw)*e.spd, 0, Math.cos(e.yaw)*e.spd);
+      const ex0=e.pos.x, ez0=e.pos.z;
       e.pos.addScaledVector(e.vel, dt);
       e.pos.x=clamp(e.pos.x,-HALF+6,HALF-6); e.pos.z=clamp(e.pos.z,-HALF+6,HALF-6);
       resolveColliders(e.pos, 1.3*M);
+      /* ni pared, ni lago, ni acantilado: si no avanza, rodea. Antes se quedaba
+         empujando un edificio —o subiéndose a un cerro— toda la misión. */
+      if(!rodable(e.pos,ex0,ez0)){ e.pos.x=ex0; e.pos.z=ez0; e.spd*=0.3; e.trabado=(e.trabado||0)+dt*2; }
+      else if(Math.hypot(e.pos.x-ex0,e.pos.z-ez0)<e.spd*dt*0.4) e.trabado=(e.trabado||0)+dt; else e.trabado=Math.max(0,(e.trabado||0)-dt*0.5);
+      if(e.trabado>0.7){ e.trabado=0; e.desvS=(e.desvT>-3&&e.desvS)?-e.desvS:(Math.random()<0.5?-1:1); e.desvT=2.6+Math.random()*2; }
     } else e.vel.set(0,0,0);
   } else if(e.mobile && orden.ir){
     const dx=orden.ir.x-e.pos.x, dz=orden.ir.z-e.pos.z, L=Math.hypot(dx,dz);
@@ -5921,9 +6313,10 @@ function moverAliado(a, orden, dt){
    hundía el rendimiento. La rejilla deja ~10 candidatos por consulta.
    --------------------------------------------------------------------- */
 let CGRID=null;
-const CELL=24;
+let CELL=24;
 function ensureGrid(){
   if(CGRID && CGRID.count===colliders.length) return CGRID;
+  CELL = colliders.length>9000 ? 7 : 24;            // un bosque entero: celdas de 36 m, no de 125
   const n=Math.ceil(WORLD/CELL)+1, buckets=new Array(n*n).fill(null);
   for(let i=0;i<colliders.length;i++){
     const c=colliders[i];
@@ -5942,6 +6335,22 @@ function bucketAt(x,z){
   if(cx<0||cz<0||cx>=n||cz>=n) return null;
   return G.buckets[cz*n+cx];
 }
+/* ¿Hay pared o tronco en este punto? Para las cámaras, no para la física. */
+function solidoEn(x,y,z){
+  const l=bucketAt(x,z); if(!l) return false;
+  for(const i of l){ const c=colliders[i]; if(c.aire||c.losa) continue; if(c.h!=null && y>(c.base??terrainHeight(c.x,c.z))+c.h) continue;
+    if(c.caja||(c.pts&&c.pts.length>2)){ if(_cercaForma(c,x,z).dentro) return true; } else if(Math.hypot(x-c.x,z-c.z)<c.r) return true; }
+  return false;
+}
+/* LA CÁMARA DE FUERA NO ATRAVIESA PAREDES NI CERROS. En la ciudad quedaba dentro
+   de un edificio y en la montaña bajo el suelo: se acerca al vehículo hasta donde
+   haya vista limpia. */
+function camaraLibre(tp, V){
+  const ax=tp.x, ay=tp.y+1.2*M, az=tp.z; let t=1;
+  for(let k=1;k<=10;k++){ const f=k/10, x=ax+(V.x-ax)*f, y=ay+(V.y-ay)*f, z=az+(V.z-az)*f; if(solidoEn(x,y,z)){ t=Math.max(0.22,(k-1.4)/10); break; } }
+  if(t<1) V.set(ax+(V.x-ax)*t, ay+(V.y-ay)*t+0.5*M*(1-t), az+(V.z-az)*t);
+  const s=terrainHeight(V.x,V.z)+0.7*M; if(V.y<s) V.y=s;
+}
 function resolveColliders(pos, r){
   const G=ensureGrid(), n=G.n;
   const cx=Math.floor((pos.x+HALF)/CELL), cz=Math.floor((pos.z+HALF)/CELL);
@@ -5949,8 +6358,14 @@ function resolveColliders(pos, r){
     const xx=cx+dx, zz=cz+dz; if(xx<0||zz<0||xx>=n||zz>=n) continue;
     const list=G.buckets[zz*n+xx]; if(!list) continue;
     for(const i of list){ const c=colliders[i];
-      const ddx=pos.x-c.x, ddz=pos.z-c.z, d=Math.hypot(ddx,ddz), min=c.r+r;
-      if(d<min && d>0.001){ const push=(min-d); pos.x+=ddx/d*push; pos.z+=ddz/d*push;
+      if(c.aire||c.losa) continue;                    // la copa no estorba a lo que rueda por debajo
+      /* ⚠ CONTRA LA PARED, NO CONTRA UN CÍRCULO. Todo edificio era un redondel:
+         en las esquinas el blindado se metía al muro y frente a la fachada
+         chocaba con aire a tres metros. */
+      let push=0, nx=0, nz=0;
+      if(c.caja||(c.pts&&c.pts.length>2)){ if(Math.hypot(pos.x-c.x,pos.z-c.z)>Math.max(c.r,c.rx||c.r*2.2)+r) continue; const f=_cercaForma(c,pos.x,pos.z); if(!f.dentro&&f.d>=r) continue; push=f.dentro?f.d+r:r-f.d; nx=f.nx; nz=f.nz; }
+      else { const ddx=pos.x-c.x, ddz=pos.z-c.z, d=Math.hypot(ddx,ddz), min=c.r+r; if(d<min && d>0.001){ push=min-d; nx=ddx/d; nz=ddz/d; } }
+      if(push>0){ pos.x+=nx*push; pos.z+=nz*push;
         /* ⚠ CHOCAR CUESTA. Antes el colisionador empujaba EN SILENCIO: dabas
            contra un edificio a fondo y no perdías ni un km/h. Ahora un empuje
            grande (impacto de frente, no un roce) descuenta velocidad, sacude
@@ -5989,6 +6404,12 @@ function avisoRaton(){
     : '🖱️ Haz <b>clic</b> para apuntar con el ratón · luego <b>clic = disparo</b>';
   el.classList.toggle('on', !!(playing && !paused && !IS_TOUCH && !pointerLocked));
 }
+/* la lista de opciones: al abrirla se suelta el ratón (si no, no hay con qué
+   tocarla) y al cerrarla con Tab se vuelve a tomar */
+function abrirUtiles(v){
+  const u=$('utiles'), ab=v===undefined?!u.classList.contains('abierto'):v; u.classList.toggle('abierto',ab); $('btnUtiles').setAttribute('aria-expanded',ab);
+  if(ab){ if(document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); } else if(v===undefined && !IS_TOUCH) tomarRaton();
+}
 const keys={};
 addEventListener('keydown',e=>{ keys[e.code]=true;
   if(DVR.on){ teclaDVR(e); e.preventDefault(); return; }   // en la repeticion, las teclas son del reproductor
@@ -6003,6 +6424,7 @@ addEventListener('keydown',e=>{ keys[e.code]=true;
     else { drone.orbita=drone.pos.clone(); feed('◎ Órbita automática sobre este punto','good'); }
     updateChips();
   }
+  if(e.code==='Tab' && playing && !paused){ e.preventDefault(); abrirUtiles(); }
   if(e.code==='KeyF' && playing){ toggleDrone(); }
   if(e.code==='KeyV' && playing){ cycleSensor(); }
   if(e.code==='KeyN'){ cicloVolumen(); }
@@ -6352,10 +6774,12 @@ function detectHand(){
    acelerar), así que lo aprendido aquí vale para la emisora de verdad.
    Reusa TODO el saneamiento de la mirada — One Euro, zona muerta, curva
    cuadrática — porque sin eso el ruido de la cámara pilotaría el dron. */
-function mostrarControles(){
+/* `tierra` lo dice quien llama: al desplegar el dron se pinta la tarjeta ANTES
+   de que `mode` cambie, y mirarlo aquí daba los controles del vehículo en vuelo */
+function mostrarControles(tierra){
   const el=$('ctrlCard'); if(!el) return;
   const facial=gaze.piloto&&gaze.active;
-  el.innerHTML='<div class="tt">'+(facial?'🧑‍✈️ PILOTO FACIAL':'CONTROLES DEL DRON')+'</div>'+
+  el.innerHTML=tierra ? '<div class="tt">CONTROLES DEL VEHÍCULO</div><b>W</b> avanza · <b>S</b> frena y retrocede · <b>A</b>/<b>D</b> girar<br>🖱 <b>ratón</b> apunta · <b>clic</b> dispara · <b>clic derecho</b> mira<br><b>C</b> cambiar de vista · <b>F</b> sacar el dron' : '<div class="tt">'+(facial?'🧑‍✈️ PILOTO FACIAL':'CONTROLES DEL DRON')+'</div>'+
     (facial
       ? 'Cabeza a los lados → <b>girar</b><br>Mirar abajo → <b>avanzar</b> · arriba → <b>retroceder</b><br><b>ESPACIO</b> subir · <b>SHIFT</b> bajar · 💋 disparar<br><b>G</b> o clic en la diana → recentrar<br><b>H</b> → espejo (si gira al revés)'
       : (pointerLocked?'🖱 <b>Ratón</b> gira el dron y mueve la cámara<br><b>W</b>/<b>S</b> avanza · <b>A</b>/<b>D</b> de lado<br>':'<b>W</b> adelante · <b>S</b> atrás · <b>A</b>/<b>D</b> girar<br>🖱 <b>clic</b> en la pantalla: pilotar con ratón<br>')+'<b>ESPACIO</b> subir · <b>SHIFT</b> bajar<br><b>R</b>/<b>Q</b> cámara arriba/abajo<br><b>B</b> modo (fácil·ángulo·acro) · <b>X</b> reintentar · <b>C</b> vista · <b>F</b> recoger');
@@ -6703,12 +7127,15 @@ function vuelveYa(){
   const necesita=(d/crucero)*0.000833*Math.pow((mB+mC)/mB,1.5)*(FALLAS.celda?2.2:1);
   return drone.batt < necesita*1.25+0.03;
 }
-const _osdF=new THREE.Vector3();
+const _osdF=new THREE.Vector3(); let _osdUlt=0;
 function dibujarOSD(){
   const cv=$('osdCv'); if(!cv) return;
   const activo = playing && mode==='drone' && drone.active && droneCam===0;
-  cv.classList.toggle('on', activo);
+  cv.classList.toggle('on', activo); document.body.classList.toggle('en-osd', activo);
   if(!activo){ OSD_ULT={}; return; }
+  /* el OSD de una controladora se refresca a ~15 Hz: además de ser lo real, es
+     subir a la tarjeta un lienzo del tamaño de la pantalla 15 veces y no 60 */
+  { const t=performance.now(); if(t-_osdUlt<62 && t>=_osdUlt) return; _osdUlt=t; }
   if(cv.width!==innerWidth||cv.height!==innerHeight){ cv.width=innerWidth; cv.height=innerHeight; }
   const g=cv.getContext('2d'), W=cv.width, H=cv.height;
   g.clearRect(0,0,W,H);
@@ -6821,7 +7248,7 @@ function dibujarOSD(){
 function dibujarInstrumentos(){
   const activos = mode==='drone' && drone.active && (ESC.activa || MODO_TECNICO);
   const A=$('adiCv'), S=$('stkCv'); if(!A||!S) return;
-  A.classList.toggle('on',activos); S.classList.toggle('on',activos);
+  A.classList.toggle('on',activos); S.classList.toggle('on',activos); document.body.classList.toggle('con-instr',activos);
   if(!activos) return;
   /* HORIZONTE ARTIFICIAL. La mitad azul es el cielo y la parda el suelo; la
      línea blanca fija es TU aparato. Se lee al revés de lo que se piensa: si
@@ -7223,6 +7650,17 @@ function chocarDron(){
     const f=_cercaForma(c, drone.pos.x, drone.pos.z);
     if(!f.dentro && f.d>=rD) continue;
     const base=(c.base!=null)?c.base:terrainHeight(c.x,c.z), top=base+(c.h||6*M);
+    /* LOSAS y COPAS: cosas que empiezan en el aire. Por debajo se pasa. Contra
+       una losa se choca en vertical; antes todo obstáculo era una columna desde
+       el suelo y volar bajo un puente o por un edificio en obra era imposible. */
+    const yA=drone._yPrev??drone.pos.y;
+    if(c.aire && drone.pos.y+0.12*M < base && !(c.losa && yA>=top)) continue;
+    /* de qué lado venía manda: subiendo a 15 m/s se cruza media losa en un cuadro
+       y mirando solo dónde quedó, el dron aparecía en el piso de encima */
+    if(c.losa){ if(!f.dentro) continue; const arriba=yA-sueloD>=top-0.05*M?true:yA+0.12*M<=base+0.05*M?false:drone.pos.y>=(base+top)/2;
+      if(arriba){ if(drone.pos.y-sueloD<top){ const vb=-drone.vel.y*MPU; drone.pos.y=top+sueloD; if(vb>4.5&&!gracia) golpeDron(vb,'una losa'); if(drone.vel.y<0) drone.vel.y=0; drone.techoBajo=Math.max(drone.techoBajo??-1e9,top); drone.enTecho=true; } }
+      else if(drone.pos.y+0.12*M>base){ const vs=drone.vel.y*MPU; drone.pos.y=base-0.12*M; if(vs>2.5&&!gracia) golpeDron(vs,'un techo'); if(drone.vel.y>0) drone.vel.y*=-0.3; }
+      if(!drone.active) return; continue; }
     if(f.dentro) drone.techoBajo=Math.max(drone.techoBajo??-1e9, top);
     if(drone.pos.y-sueloD >= top) continue;                       // por encima: libre
     if(drone.diving){ detonateDrone(); return; }                  // kamikaze contra un muro
@@ -7241,10 +7679,26 @@ function chocarDron(){
     if(vn<=0) continue;
     drone.vel.x+=f.nx*vn*1.3; drone.vel.z+=f.nz*vn*1.3;            // rebote con restitucion 0,3
     const vImp=vn*MPU;
-    if(vImp>2.5 && !gracia) golpeDron(vImp, (c.h||0)>12*M?'un edificio':'un obstaculo');
+    if(vImp>(c.aire?6:2.5) && !gracia) golpeDron(vImp, c.arbol?(c.aire?'las ramas':'un árbol'):c.que||((c.h||0)>12*M?'un edificio':'un obstáculo'));
     if(!drone.active) return;
   }
   drone._yPrev=drone.pos.y;
+  chocarCables();
+}
+/* LOS CABLES. Son lo que más drones tumba en una ciudad y en un valle, y casi no
+   se ven en la cámara. Se prueba el tramo recorrido en el cuadro, no el punto: a
+   100 km/h se avanza medio metro por cuadro y un cable mide dos centímetros. */
+const _cabP=new THREE.Vector3(); let _cabDe=null, _cabG=null;
+function chocarCables(){
+  const L=!REAL&&MUNDO&&MUNDO.cables; if(!L||!L.length||!drone.active){ _cabP.copy(drone.pos); return; }
+  const paso=12; if(_cabDe!==L){ _cabDe=L; _cabG=new Map(); L.forEach((s,k)=>{ const n=Math.ceil(Math.hypot(s[3]-s[0],s[5]-s[2])/paso)+1; const ya=new Set(); for(let i=0;i<=n;i++){ const q=Math.floor(lerp(s[0],s[3],i/n)/paso)+','+Math.floor(lerp(s[2],s[5],i/n)/paso); if(!ya.has(q)){ ya.add(q); (_cabG.get(q)||_cabG.set(q,[]).get(q)).push(k); } } }); }
+  const D=drone.pos, P=_cabP, salto=P.distanceTo(D); if(salto>4){ P.copy(D); return; }        // reaparición o traslado: no es vuelo
+  const cx=Math.floor(D.x/paso), cz=Math.floor(D.z/paso), R=0.16*M;
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){ const q=_cabG.get((cx+i)+','+(cz+j)); if(!q) continue;
+    for(const k of q){ const s=L[k], vx=s[3]-s[0], vy=s[4]-s[1], vz=s[5]-s[2], l2=vx*vx+vy*vy+vz*vz;
+      for(let n=1;n<=4;n++){ const u=n/4, x=lerp(P.x,D.x,u), y=lerp(P.y,D.y,u), z=lerp(P.z,D.z,u), t=clamp(((x-s[0])*vx+(y-s[1])*vy+(z-s[2])*vz)/l2,0,1);
+        if(Math.hypot(x-s[0]-vx*t,y-s[1]-vy*t,z-s[2]-vz*t)<R){ const v=drone.vel.length()*MPU; drone.vel.multiplyScalar(-0.25); D.set(P.x,P.y,P.z); if(missionTime>=(drone._gracia||0)) golpeDron(Math.max(v,3),'un cable'); return; } } } }
+  P.copy(D);
 }
 /* perder el dron por un choque: sin marcar al jugador como detectado (eso es
    de los disparos enemigos) */
@@ -7252,6 +7706,12 @@ function perderDron(motivo){
   spawnExplosion(drone.pos, 3, 0xffb030); spawnSmoke(drone.pos);
   drone.active=false; drone.kamikaze=false; drone.diving=false;
   if(drone.mesh) drone.mesh.visible=false;
+  if(mission && mission.libre && !mission.enTierra){      // practicando: otro dron en el aire, en un segundo y medio
+    const m0=mission, md=modoVuelo(); feed('💥 '+motivo+' · sale otro dron','bad');
+    /* con el reloj de la misión y no con setTimeout: si pausabas en ese segundo y
+       medio, el relevo no salía nunca y quedabas al mando del vehículo */
+    drone._relevo={ m:m0, md, t:missionTime+1.5 };
+  } else
   feed('💥 '+motivo+' · vuelves al blindado','bad');
   mode='tank'; updateChips();
   $('btnUp').style.display='none'; $('btnDown').style.display='none';
@@ -7429,7 +7889,7 @@ function fantasmaPreparar(){
   FANT.grab=[]; FANT.acc=0; FANT.datos=null; FANT.ref=null;
   if(FANT.mesh) FANT.mesh.visible=false;
   if(!ESC.activa || !ESC.aros.length) return;
-  FANT.clave=mission.id+'@v2'; FANT.ref=ESC.aros[0].m.position.clone();
+  FANT.clave=mission.id+'@v3'; FANT.ref=ESC.aros[0].m.position.clone();
   try{ const todo=JSON.parse(localStorage.getItem(FANT_KEY)||'{}'); const d=todo&&todo[FANT.clave];
     FANT.datos=(d && Array.isArray(d.p) && d.p.length>=6) ? d : null; }catch(e){ FANT.datos=null; }
   if(FANT.datos){
@@ -7799,7 +8259,12 @@ function updatePlayer(dt, inp){
     const n=terrainNormal(player.pos.x,player.pos.z);
     const grad=-(n.x*fX+n.z*fZ)/Math.max(0.3,n.y);          // + = cuesta arriba
     /* mojado, las orugas patinan antes: 25%% menos de agarre en lluvia */
-    const tract=clamp(1-grad*1.1, 0.28, 1.2)*(WX==='lluvia'?0.75:1);
+    /* ⚠ SUBÍA ACANTILADOS. La tracción nunca bajaba del 28 %, así que el blindado
+       trepaba una pared de 80° a 5 km/h. Ahora, cuesta arriba, el empuje se
+       acaba donde se acaba el agarre; y si la ladera entera lo pasa, resbala. */
+    const mu=agarreSuelo(), gM=grad*Math.sign(inp.moveF||1), hondo=honduraEn(player.pos.x,player.pos.z);
+    const tract=clamp(1-gM*1.1, 0.28, 1.2)*clamp((mu-gM)/0.22,0,1)*(WX==='lluvia'?0.75:1)*(1-0.65*clamp((hondo-0.25)/0.65,0,1));
+    const tanP=Math.hypot(n.x,n.z)/Math.max(0.05,n.y), bajaX=n.x/(Math.hypot(n.x,n.z)||1), bajaZ=n.z/(Math.hypot(n.x,n.z)||1);
     // INERCIA: la velocidad no cambia de golpe (acelera/frena progresivo)
     const maxSp=stats.speed*(inp.boost&&player.boost>0.05?stats.boost:1)*mob;
     const targetSp=inp.moveF*maxSp*tract;
@@ -7817,7 +8282,16 @@ function updatePlayer(dt, inp){
     player.yawRate=damp(player.yawRate, -inp.moveT*turnAuth, 7, dt);
     player.yaw += player.yawRate*dt;
     player.vel.set(fX*player.speed, 0, fZ*player.speed);
+    const px0=player.pos.x, pz0=player.pos.z;
     player.pos.addScaledVector(player.vel, dt);
+    /* resbalar: gravedad menos roce, ladera abajo */
+    player.desliz = tanP>mu ? Math.min(9*M, (player.desliz||0)+9.81*M*(tanP-mu*0.85)/Math.sqrt(1+tanP*tanP)*dt) : damp(player.desliz||0, 0, 5, dt);
+    if(player.desliz>1e-4){ player.pos.x+=bajaX*player.desliz*dt; player.pos.z+=bajaZ*player.desliz*dt; }
+    const aviso=(t)=>{ if((player._pisoT||-9)<missionTime-6){ player._pisoT=missionTime; feed(t,'bad'); } };
+    if(Math.abs(inp.moveF)>0.3 && gM>mu-0.06) aviso('⚠ Pendiente de '+Math.round(Math.atan(gM)*180/Math.PI)+'°: las orugas patinan. Sube en diagonal o rodea');
+    /* el vado: con más de 90 cm se le inunda el casco y no sigue */
+    { const h1=honduraEn(player.pos.x+fX*Math.sign(player.speed)*1.2*M, player.pos.z+fZ*Math.sign(player.speed)*1.2*M);
+      if(h1>0.9 && h1>hondo){ player.pos.x=px0; player.pos.z=pz0; player.speed*=0.5; if(Math.abs(inp.moveF)>0.3) aviso('🌊 Demasiado hondo para vadear ('+h1.toFixed(1)+' m): busca otro paso'); } }
     player.pos.x=clamp(player.pos.x,-HALF+6,HALF-6); player.pos.z=clamp(player.pos.z,-HALF+6,HALF-6);
     resolveColliders(player.pos, 1.3*M);
     // impulso: consume/recupera
@@ -7993,7 +8467,7 @@ function dispararPrincipal(dt, gatillo){
     fogonazo(from, dir, ar.dmg>5?0.20:0.14); SONIDO.ametralladora(from);
     if(rondaP%3===0) vainas(from, dir);
   }
-  if(rondaP%2===0){ const fl=new THREE.PointLight(0xffc070, 2.4, 14); fl.position.copy(from); scene.add(fl); effects.push({mesh:fl, t:0, life:0.05, kind:'light'}); }
+  if(rondaP%2===0) luzBreve(from, 0xffc070, 2.4, 14, 0.05);
   if(navigator.vibrate && rondaP%4===0) try{navigator.vibrate(4)}catch(x){}
   recoilT=Math.max(recoilT, 0.03);
 }
@@ -8002,8 +8476,10 @@ function dispararPrincipal(dt, gatillo){
 let _matVaina=null;
 function vainas(from, dir){
   if(!_matVaina) _matVaina=new THREE.MeshStandardMaterial({color:0xc9a24a, metalness:0.9, roughness:0.35});
-  const v=new THREE.Mesh(geo('vaina',()=>new THREE.CylinderGeometry(0.012,0.012,0.05,5)), _matVaina);
-  v.position.copy(from).addScaledVector(dir,-0.25);
+  /* 51 × 12 mm, la vaina de una 7,62. Estaba en unidades (26 cm de latón) y
+     nacía 1,3 m detrás de la boca: volaban lingotes junto al casco. */
+  const v=new THREE.Mesh(geo('vaina',()=>new THREE.CylinderGeometry(0.007*M,0.007*M,0.055*M,6)), _matVaina);
+  v.position.copy(from).addScaledVector(dir,-0.55*M);
   const lado=_toP.set(dir.z,0,-dir.x).normalize();
   v.userData.vel=lado.multiplyScalar(1.2*M).add(new THREE.Vector3(0,1.6*M,0));
   scene.add(v); effects.push({mesh:v, t:0, life:0.7, kind:'vaina'});
@@ -8023,8 +8499,7 @@ function firePlayerCannon(){
   fireProjectile(from, dir, {speed:stats.cannon.pspeed, dmg:stats.cannon.dmg, splash:stats.cannon.splash, from:'player', color:0x9ff0ff, r:0.4, life:5, grav:CANNON_GRAV});
   SONIDO.canon(from, stats.cannon.dmg>50?1.35:1);
   spawnExplosion(from.clone().addScaledVector(dir,0.4), 1.8, 0xffe08a);
-  const fl=new THREE.PointLight(0xffd080, 5, 26); fl.position.copy(from); scene.add(fl);
-  effects.push({mesh:fl, t:0, life:0.09, kind:'light'});
+  luzBreve(from, 0xffd080, 5, 26, 0.09);
   if(navigator.vibrate)try{navigator.vibrate(14)}catch(x){}
   recoil();
 }
@@ -8052,8 +8527,7 @@ function firePlayerSecondary(dt){
     fogonazo(from, dir, 0.8);
     SONIDO.ametralladora(from);
     // una sola luz, y solo en la boca: una por bala hundiría el rendimiento
-    if(mgRonda%2===0){ const fl=new THREE.PointLight(0xffc070, 2.4, 14); fl.position.copy(from);
-      scene.add(fl); effects.push({mesh:fl, t:0, life:0.05, kind:'light'}); }
+    if(mgRonda%2===0) luzBreve(from, 0xffc070, 2.4, 14, 0.05);
     if(navigator.vibrate && mgRonda%4===0) try{navigator.vibrate(4)}catch(x){}
   } else if(sec.kind==='missile'){
     if(player.secReload>0) return; player.secReload=sec.reload;
@@ -8111,7 +8585,7 @@ function deployDrone(){
   drone.tVuelo=0; drone.beepT=0;
   mostrarControles();
   {
-    const mB=stats.drone.kg||1, mC=(stats.carga&&stats.carga.kg)||0, twr=2.2*mB/(mB+mC);
+    const mB=stats.drone.kg||1, mC=(stats.carga&&stats.carga.kg)||0, twr=(stats.drone.twr||2.2)*mB/(mB+mC);
     if(twr<1.03) feed('⚠ SOBRECARGADO: empuje/peso '+twr.toFixed(2)+' — este aparato NO levanta esa carga. Míralo en el Garaje','bad');
     else if(twr<1.45) feed('⚖ Cargado: empuje/peso '+twr.toFixed(2)+' — trepa lento y frena tarde');
   }
@@ -8244,7 +8718,7 @@ function toggleDrone(){
       if(drone.mesh) drone.mesh.visible=false;
       feed('Dron de regreso al blindado · control del UGV terrestre');
     } else feed('Control · UGV terrestre');
-    mode='tank';
+    mode='tank'; mostrarControles(true);
     $('btnUp').style.display='none'; $('btnDown').style.display='none';
   }
   updateChips();
@@ -8256,7 +8730,7 @@ function detonateDrone(){
   const cg=(stats.carga&&stats.carga.tipo==='kamikaze')?stats.carga:null;
   const dmgK=cg?cg.dmg:130, radK=(cg?cg.splash:9)*M, visK=cg?cg.splash*2:7;
   spawnExplosion(drone.pos, visK, 0xffb030); spawnSmoke(drone.pos);
-  const fl=new THREE.PointLight(0xffa040,8,60); fl.position.copy(drone.pos); scene.add(fl); effects.push({mesh:fl,t:0,life:0.35,kind:'light'});
+  luzBreve(drone.pos, 0xffa040, 8, 60, 0.35);
   /* ⚠ LO QUE LA ESPOLETA TOCÓ RECIBE EL IMPACTO ENTERO, aparte del radio. La
      espoleta de proximidad dispara a 4 m, y la carga hueca solo daña a 3: sin
      esta línea el kamikaze podía detonar SOBRE el blanco y no hacerle nada —
@@ -8283,7 +8757,7 @@ function updateDrone(dt, inp){
   /* hélices rotas: cada 25% perdido resta ~9% de empuje (una pala mellada
      empuja menos y vibra) */
   const hexa=stats.drone.id==='cargero';
-  const mTot=mBase+mCarga, TWR=2.2*mBase/mTot*(1-0.35*(1-(drone.helices??1)))*(FALLAS.motor ? (hexa?0.83:0.45) : 1);
+  const mTot=mBase+mCarga, TWR=(stats.drone.twr||2.2)*mBase/mTot*(1-0.35*(1-(drone.helices??1)))*(FALLAS.motor ? (hexa?0.83:0.45) : 1);
   /* motor perdido: el par de los otros tres hace girar el aparato sobre sí
      mismo (en un hexáptero, apenas una deriva) */
   if(FALLAS.motor && !['surface','sub'].includes(stats.drone.domain) && !stats.drone.ala){
@@ -8460,7 +8934,7 @@ function updateDrone(dt, inp){
     /* La inercia de giro crece con la masa colgada lejos del centro: con
        carga, las tasas bajan. Raíz de la razón de masas: 3 kg encima de un
        aparato de 1,1 baja de 540 a ~290 °/s, que es lo que se siente. */
-    const mk=Math.sqrt(mBase/mTot);
+    const mk=Math.sqrt(mBase/mTot)*(stats.drone.agil||1);      // y un hexa de 4,5 kg no gira como un 5"
     /* RATES con la fórmula EXACTA de Betaflight ("actual rates"): lo que el
        alumno ajusta en EMISORA es lo que escribirá en su controladora. El
        perfil "clásico" reproduce el tacto que tenía el juego (540 °/s). */
@@ -8500,8 +8974,12 @@ function updateDrone(dt, inp){
        de motor (5%, el "airmode" que deja controlar sin gas), 1 = todo el
        empuje. El motor no salta al valor pedido: lo persigue con τ≈55 ms. */
     _up3.set(0,1,0).applyQuaternion(drone.quat);
-    const gObj = (inp.throttle!=null) ? TWR*(0.05+0.95*inp.throttle)
-               : (inp.up?TWR : inp.down?0.12
+    /* La palanca de gas no es lineal en EMPUJE: una hélice empuja con el cuadrado
+       de las vueltas. Con esta curva un 5" se sostiene al 25 % de gas y un dron
+       de cámara al 58 %, que es donde lo tienen los de verdad. Con teclado,
+       «subir» es todo o nada: se topa en 3 g para que un toque no lo dispare. */
+    const gObj = (inp.throttle!=null) ? TWR*(0.04+0.96*Math.pow(clamp(inp.throttle,0,1),1.6))
+               : (inp.up?Math.min(TWR,3) : inp.down?0.12
                /* con teclado, ÁNGULO sostiene la altura al inclinarse (1/cos);
                   en ACRO no: ahí perder altura al inclinar ES la lección */
                : drone.angulo ? Math.min(TWR, 1/Math.max(0.35,_up3.y)) : Math.min(1.0,TWR));
@@ -8528,7 +9006,7 @@ function updateDrone(dt, inp){
        manda a poca velocidad) + cuadrático (fuselaje, manda a fondo); la punta
        sigue en ~150 km/h con 2,2 g. */
     const vAire=_dv3.copy(drone.vel).sub(vientoAhora()), vr=vAire.length();
-    drone.vel.addScaledVector(vAire, -Math.min(1, (0.2+0.038*vr)*dt));
+    drone.vel.addScaledVector(vAire, -Math.min(1, (0.2+(stats.drone.cd||0.038)*vr)*dt));
     /* Efecto suelo: a menos de metro y medio, el colchón de aire devuelve
        parte del empuje. Es lo que hace flotar el final del aterrizaje. */
     const aglE=(drone.pos.y-terrainHeight(drone.pos.x,drone.pos.z))*MPU;
@@ -8663,8 +9141,9 @@ function updateDrone(dt, inp){
        Y la inclinación pasa a ser lo que es en realidad: la CONSECUENCIA de
        acelerar, no la forma de pilotar. Por eso se calcula de la palanca y
        solo sirve para que el aparato se vea inclinado al arrancar y frenar. */
-    const velEf=VEL_DRON*Math.sqrt(Math.tan(Math.min(TILT_MAX, Math.acos(Math.min(1,1/Math.max(TWR,1.01)))))/Math.tan(TILT_MAX));
-    const subeEf=VEL_SUBE*clamp((TWR-1)/1.2, 0.05, 1);   // trepar es lo primero que se pierde
+    const VD=(stats.drone.vFacil||30)*M;                      // punta en modo fácil: cada aparato la suya
+    const velEf=VD*Math.sqrt(Math.tan(Math.min(TILT_MAX, Math.acos(Math.min(1,1/Math.max(TWR,1.01)))))/Math.tan(TILT_MAX));
+    const subeEf=VEL_SUBE*(VD/VEL_DRON)*clamp((TWR-1)/1.2, 0.05, 1);   // trepar es lo primero que se pierde
     _dv3.set(0,0,0).addScaledVector(fwd, inPitch*velEf*power)
                    .addScaledVector(right, inRoll*velEf*power);
     _dv3.y = lift*subeEf*power;
@@ -8713,8 +9192,14 @@ function updateDrone(dt, inp){
        es acos(peso/empuje), y de él salen la aceleración y la punta. */
     const tiltEf=Math.min(TILT_MAX, Math.acos(Math.min(1,1/Math.max(TWR,1.01))));
     const A_MAX=9.81*Math.tan(tiltEf)*M*dt;
-    const ddx=drone.vel.x-vx0, ddz=drone.vel.z-vz0, dd=Math.hypot(ddx,ddz);
-    if(dd>A_MAX){ const k=A_MAX/dd; drone.vel.x=vx0+ddx*k; drone.vel.z=vz0+ddz*k; }
+    /* ⚠ EL AIRE TAMBIÉN SE EMPUJA. La inclinación solo miraba la aceleración, y a
+       velocidad constante el dron iba a 108 km/h completamente PLANO. Sostener la
+       velocidad cuesta inclinación: a fondo, toda la que hay. De ahí sale también
+       que los últimos km/h cuesten el doble y que frenar desde rápido sea más
+       corto (el aire ayuda). */
+    const rx=vx0-_vg.x*fV, rz=vz0-_vg.z*fV, kAir=A_MAX/Math.max(velEf*velEf,1e-6)*Math.hypot(rx,rz);
+    const ddx=drone.vel.x-vx0+rx*kAir, ddz=drone.vel.z-vz0+rz*kAir, dd=Math.hypot(ddx,ddz), kT=dd>A_MAX?A_MAX/dd:1;
+    drone.vel.x=vx0+ddx*kT-rx*kAir; drone.vel.z=vz0+ddz*kT-rz*kAir;
     /* ⚠ LA INCLINACIÓN ES LA CAUSA DE LA ACELERACIÓN, NO SU ADORNO. Un
        cuadricóptero no tiene frenos ni empuje horizontal: lo único que puede
        hacer es inclinar el disco de los rotores, y entonces θ = atan(a/g). Aquí
@@ -8725,8 +9210,8 @@ function updateDrone(dt, inp){
        postura y el movimiento no pueden volver a contradecirse.
        Al banqueo se le suma el del giro coordinado: un aparato que vira se
        inclina hacia dentro del viraje. */
-    const aF=(drone.vel.x-vx0)/Math.max(dt,1e-4)*fwd.x + (drone.vel.z-vz0)/Math.max(dt,1e-4)*fwd.z;
-    const aR=(drone.vel.x-vx0)/Math.max(dt,1e-4)*right.x + (drone.vel.z-vz0)/Math.max(dt,1e-4)*right.z;
+    const eX=ddx*kT/Math.max(dt,1e-4), eZ=ddz*kT/Math.max(dt,1e-4);     // el empuje horizontal: lo que acelera MÁS lo que pelea con el aire
+    const aF=eX*fwd.x+eZ*fwd.z, aR=eX*right.x+eZ*right.z;
     const G_U=9.81*M;                       // la gravedad, en unidades/s²
     drone.pitch=damp(drone.pitch, clamp(Math.atan2(aF, G_U), -tiltEf, tiltEf), 5, dt);
     drone.roll =damp(drone.roll,  clamp(Math.atan2(aR, G_U), -tiltEf, tiltEf) + drone.yawVel*0.16, 5, dt);
@@ -8940,6 +9425,8 @@ function updateDrone(dt, inp){
 function damagePlayer(amt){
   if(!player.alive) return; player.hp-=amt; player.detected=true; player.detTimer=3;
   hudFlash(); SONIDO.ui('dano');
+  /* pilotando el dron no se ve el blindado: sin este aviso la misión se perdía sin saber por qué */
+  if(mode==='drone' && player.hp>0 && Math.abs(missionTime-(player.avisoT??-99))>6){ player.avisoT=missionTime; feed('⚠ Atacan tu blindado · queda '+Math.round(player.hp/player.hpMax*100)+' % · F para defenderlo','bad'); }
   if(amt>=10 && player.hp>0) hitComponent();   // impactos fuertes pueden inutilizar un componente
   if(navigator.vibrate)try{navigator.vibrate(20)}catch(x){}
   if(player.hp<=0){ player.hp=0; player.alive=false; spawnExplosion(player.pos, 12, 0xff6030); endMission(false,'Tu UGV fue destruido'); }
@@ -8950,7 +9437,19 @@ let flashT=0; function hudFlash(){ flashT=0.18; }
    CÁMARA
    ===================================================================== */
 let camRollFPV=0;   // roll actual de la cámara FPV, con su propio suavizado
+/* DESDE EL DRON NO SE VE EL DRON. La cámara va por delante de las hélices; con el
+   recorte cercano a 12 cm aparecían brazos y palas como losas negras. Se le quita
+   el color, no la presencia: su sombra sigue corriendo por el suelo, que es con
+   lo que un piloto calcula la altura. Los materiales se clonan la primera vez
+   porque los comparten los drones aliados y enemigos. */
+function ocultarPropio(){
+  const m=drone.mesh; if(!m) return; const u=m.userData, v=mode==='drone'&&drone.active&&droneCam===0;
+  if(!u.propios){ u.propios=[]; m.traverse(o=>{ if(!o.material) return; const cl=q=>{ const c=q.clone(); c.userData={cw:c.colorWrite,dw:c.depthWrite}; u.propios.push(c); return c; }; o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material); }); u.oculto=null; }
+  if(u.oculto===v) return; u.oculto=v;
+  for(const c of u.propios){ c.colorWrite=v?false:c.userData.cw; c.depthWrite=v?false:c.userData.dw; }
+}
 function updateCamera(dt){
+  ocultarPropio();
   if(mode==='drone' && drone.active){
     if(droneCam===2){ // CENITAL (recon/bombardeo, mira hacia abajo)
       V.set(drone.pos.x, drone.pos.y+12*M, drone.pos.z+0.01); camera.position.lerp(V, clamp(9*dt,0,1));
@@ -9061,13 +9560,15 @@ function updateCamera(dt){
     camera.rotateX(Math.sin(missionTime*43.7)*tiembloU);
     camera.rotateZ(Math.cos(missionTime*37.1)*tiembloU*0.7);
   } else if(camMode===2){ // táctica (arriba)
-    V.set(tp.x, tp.y+45*M, tp.z-0.01); camera.position.lerp(V, clamp(8*dt,0,1)); camera.lookAt(tp.x,tp.y,tp.z);
+    V.set(tp.x, tp.y+45*M, tp.z-0.01); if(camera.position.distanceToSquared(V)>(90*M)**2) camera.position.copy(V); camera.position.lerp(V, clamp(8*dt,0,1)); camera.lookAt(tp.x,tp.y,tp.z);
   } else { // persecución
     const cy=Math.cos(player.view.yaw), sy=Math.sin(player.view.yaw);
     const dist=7*M, height=3*M;      // 7 m detras y 3 m arriba de un vehiculo de 2,4 m
     V.set(tp.x - sy*dist, tp.y + height - player.view.pitch*dist*0.8, tp.z - cy*dist);
     // recoil
     if(recoilT>0){ recoilT-=dt; V.addScaledVector(aimDir(), -1.2*recoilT*8*M*3); }
+    camaraLibre(tp, V);
+    if(camera.position.distanceToSquared(V)>(60*M)**2) camera.position.copy(V);   // viene del menú o del dron: no cruza el mapa volando
     camera.position.lerp(V, clamp(9*dt,0,1));
     V2.set(tp.x, tp.y+1.0*M, tp.z); camera.lookAt(V2);   // 1 m sobre el vehiculo, no 8
   }
@@ -9111,7 +9612,7 @@ function resetPlay(){
   tutorialParar();
   player._golpeT=-9;
   limpiarFallas(); VIENTO_INST.vel=VIENTO_INST.dir=VIENTO_INST.rafaga=VIENTO_INST.turb=null;
-  limpiarEscuela(); limpiarHuellas(); limpiarDVR();
+  limpiarEscuela(); limpiarHuellas(); limpiarDVR(); limpiarRestos();
   if(FANT.mesh) FANT.mesh.visible=false;
   /* ⚠ EL CLIMA DE LA ESCUELA SE QUEDABA PEGADO. La lección del estacionario
      pone lluvia para enseñar el viento, y nadie la quitaba: desde ese momento
@@ -9120,7 +9621,7 @@ function resetPlay(){
      Cada misión arranca con el clima que el jugador tiene elegido; la escuela
      lo cambia solo para su lección. */
   TOD=store.env.tod||'dia'; WX=store.env.wx||'despejado';
-  stats=derivedStats(currentLoadout());
+  stats=derivedStats(Object.assign(currentLoadout(), _equipoLibre||{})); _equipoLibre=null;
   /* ⚠ NO llamar aquí a disposeGroup(): buildVehicle, buildDrone y buildPerro
      arman sus mallas con geo(), que es una CACHÉ COMPARTIDA por nombre
      (`GEO[clave] ||= hacer()`). Liberar la malla de UN enemigo libera la
@@ -9168,15 +9669,33 @@ function resetPlay(){
    que pasaba: mapa gigante y todos los enemigos en el mismo kilómetro de
    siempre, con el resto vacío. */
 function escCampo(){ return HALF/230; }
+let _puntoN=0;
+/* Un punto al que se pueda llegar: fuera de una sala, de un tronco y del lago. */
+function puntoSuelo(r0,r1){
+  if(MUNDO && !REAL && MUNDO.puntos && MUNDO.puntos.length){ const p=MUNDO.puntos[(_puntoN++*3+1)%MUNDO.puntos.length]; return [p[0],p[1]]; }
+  const e=escCampo(), wl=(water&&water.visible)?water.position.y:-9999;
+  for(let t=0;;t++){ const a=Math.random()*TAU, r=(r0+Math.random()*(r1-r0))*e, x=Math.cos(a)*r, z=Math.sin(a)*r; if(t>12 || terrainHeight(x,z)>wl+0.3) return [x,z]; }
+}
 function enemySpot(air){
+  /* en la selva y en la ciudad hay sitios donde un vehículo cabe y sitios donde
+     nacería dentro de un tronco o de una sala: esos mundos dicen dónde */
+  if(!air && MUNDO && !REAL && MUNDO.puntos && MUNDO.puntos.length){ const p=MUNDO.puntos[(_puntoN++)%MUNDO.puntos.length], k=3+Math.random()*7; const a=Math.random()*TAU; return [p[0]+Math.cos(a)*k*M*(MUNDO.holgura??1), p[1]+Math.sin(a)*k*M*(MUNDO.holgura??1)]; }
   const wl=(water&&water.visible)? water.position.y : -9999, e=escCampo();
-  for(let t=0;t<14;t++){ const a=Math.random()*TAU, r=(70+Math.random()*120)*e, x=Math.cos(a)*r, z=Math.sin(a)*r;
-    if(air || wl<-9000 || terrainHeight(x,z)>wl+0.6) return [x,z];   // los terrestres, en tierra firme
+  /* ⚠ LA MISIÓN 10 PONÍA LOS BLINDADOS EN EL FONDO DEL MAR, a 70 m. Eran 14 intentos
+     y, si ninguno caía en isla, el sitio salía a ciegas. Ahora busca más y más
+     lejos, no acepta una ladera por la que no podría andar, y si de verdad no hay
+     tierra se queda con lo más alto que vio. */
+  let mejor=null, hM=-1e9;
+  for(let t=0;t<400;t++){ const a=Math.random()*TAU, r=(t<20?70+Math.random()*120:35+Math.random()*Math.min(120+t*0.6,HALF/e-20))*e, x=Math.cos(a)*r, z=Math.sin(a)*r; if(Math.max(Math.abs(x),Math.abs(z))>HALF-12) continue;
+    if(air) return [x,z];
+    const h=terrainHeight(x,z), g=Math.max(Math.abs(terrainHeight(x+1,z)-h),Math.abs(terrainHeight(x,z+1)-h));
+    if((wl<-9000 || h>wl+0.25) && g<(t<200?0.45:0.7)) return [x,z];
+    if(h>hM){ hM=h; mejor=[x,z]; }
   }
-  const a=Math.random()*TAU, r=95*e; return [Math.cos(a)*r, Math.sin(a)*r];
+  return mejor||[95*e,0];
 }
 function deployMission(m){
-  mission=m; surviveTimer=m.survive||0;
+  mission=m; surviveTimer=m.survive||0; RES.calma=2.6;
   tutorialParar(); if(m.tutorial) setTimeout(()=>{ if(mission===m && playing) tutorialIniciar(); }, 400);
   /* FNV-1a: con (h*31+c) los ids vecinos (m1, m3) daban rumbos a 2° uno del otro */
   { let h=2166136261; const id=String(m.id||''); for(let i=0;i<id.length;i++){ h^=id.charCodeAt(i); h=Math.imul(h,16777619); }
@@ -9208,6 +9727,21 @@ function deployMission(m){
       feed('⚓ Despliegue sobre '+m+' m de agua'+(m<12?' · somera: la lancha (USV) manda aquí':' · el submarino puede bajar'),'good'); }
     else feed('⚠ No se encontró agua navegable en este campo','bad');
   }
+  /* EN EL MUNDO REAL EL CENTRO DEL MAPA PUEDE SER UN DESPEÑADERO: en el
+     Chicamocha el blindado y el puesto de mando salían colgados de una pared.
+     Si el sitio está inclinado, se busca el rellano más cercano (el puesto va a
+     11 m del blindado: los dos tienen que caber). Manda la cercanía; y si no hay
+     nada plano, el sitio menos malo. Solo mira el relieve, que es igual para los
+     dos lados de un duelo. */
+  if(REAL && !(currentReal&&currentReal.naval)){
+    const mar=(water&&water.visible)?water.position.y:-1e9, L=2.4;
+    const cuesta=(x,z)=>{ const h=terrainHeight(x,z); if(h<mar+0.2) return 9; let g=0; for(let a=0;a<8;a++){ const s=Math.sin(a*Math.PI/4)*L, c=Math.cos(a*Math.PI/4)*L; g=Math.max(g,Math.abs(terrainHeight(x+s,z+c)-h)/L); } return g; };
+    let bx=player.pos.x, bz=player.pos.z, bg=cuesta(bx,bz);
+    if(bg>0.28){ const x0=bx, z0=bz;
+      busca: for(let r=3;r<HALF*0.6;r+=3) for(let k=0,n=Math.max(8,Math.round(r*1.6));k<n;k++){ const a=k/n*TAU, x=x0+Math.sin(a)*r, z=z0+Math.cos(a)*r, g=cuesta(x,z);
+        if(g<bg-0.02){ bg=g; bx=x; bz=z; } if(bg<=0.28) break busca; }
+      player.pos.x=bx; player.pos.z=bz; }
+  }
   /* A RAS DE SUELO, sin sumar nada: el origen del modelo del UGV está en sus
      orugas, y al conducir updatePlayer lleva pos.y al promedio de las cuatro
      esquinas SIN offset. Ese `+0.5` eran UNIDADES (2,6 m), así que el blindado
@@ -9225,28 +9759,22 @@ function deployMission(m){
   player.mesh.position.copy(player.pos);
   addHeat(player.mesh, 2.2, 3.2);
   // puesto de mando (estación del operador) — referencia del enlace
-  cmdPost.set(player.pos.x, terrainHeight(player.pos.x,player.pos.z), player.pos.z);
-  cmdMesh=new THREE.Group();
-  const mast=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.18,7,6), new THREE.MeshStandardMaterial({color:0x2a2f38,flatShading:true}));
-  mast.position.y=3.5; mast.castShadow=true; cmdMesh.add(mast);
-  const dish=new THREE.Mesh(new THREE.SphereGeometry(0.9,10,6,0,TAU,0,Math.PI/2), new THREE.MeshStandardMaterial({color:0x8c93a3,flatShading:true}));
-  dish.position.y=6.6; dish.rotation.x=-1; cmdMesh.add(dish);
-  const blink=new THREE.Mesh(new THREE.SphereGeometry(0.12,6,6), new THREE.MeshStandardMaterial({color:0xff3b46,emissive:0xff3b46,emissiveIntensity:1.5}));
-  blink.position.y=7.2; cmdMesh.add(blink);
-  cmdPost.set(player.pos.x+6, terrainHeight(player.pos.x+6,player.pos.z+4), player.pos.z+4);
+  /* a 11 m del blindado, no a 38; y el conjunto mide lo que mide de verdad */
+  { const cx=player.pos.x+9*M, cz=player.pos.z+6*M; cmdPost.set(cx, terrainHeight(cx,cz), cz); }
+  cmdMesh=puestoMando();
   cmdMesh.position.copy(cmdPost); scene.add(cmdMesh);
   (m.enemies||[]).forEach(spec=>{ for(let i=0;i<spec.n;i++){ const [x,z]=enemySpot(spec.t==='airdrone'); spawnEnemy(spec.t, x, z); } });
   spawnClutter();   // barriles/cajas del campo de batalla (motor de física)
   // escuadrón de compañeros IA
   if(stats.allies && stats.allies.count>0){ for(let i=0;i<stats.allies.count;i++) spawnAlly(i, stats.allies.lvl, stats.allies.tierra); }
   if(m.objs.some(o=>o.type==='reach')){
-    const a=Math.random()*TAU, r=150*escCampo(); extractZone=new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r);
+    const [zx,zz]=puntoSuelo(140,155); extractZone=new THREE.Vector3(zx,0,zz);
     extractZone.y=terrainHeight(extractZone.x,extractZone.z);
     objMarker=makeZoneMarker(0x3ff0c0); objMarker.position.copy(extractZone); scene.add(objMarker);
   } else extractZone=null;
   const recon=m.objs.find(o=>o.type==='recon');
-  if(recon){ const e=escCampo(); for(let i=0;i<recon.n;i++){ const a=Math.random()*TAU, r=(60+Math.random()*130)*e;
-    const p=new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r); p.y=terrainHeight(p.x,p.z)+1;
+  if(recon){ for(let i=0;i<recon.n;i++){ const [rx,rz]=puntoSuelo(60,190);
+    const p=new THREE.Vector3(rx,0,rz); p.y=terrainHeight(p.x,p.z)+1;
     const marker=makeZoneMarker(0xffb020); marker.position.copy(p); scene.add(marker);
     reconPoints.push({pos:p, done:false, marker}); } }
   objState=m.objs.map(o=>({def:o, done:false}));
@@ -9261,7 +9789,9 @@ function deployMission(m){
   playing=true; paused=false; checkRotate();
   /* D0 — este juego ES de drones (Joan, 15-ago): la misión arranca EN EL AIRE.
      El tanque queda como base móvil; F sigue alternando, como siempre. */
-  if(!drone.active) toggleDrone();
+  if(!drone.active && !m.enTierra) toggleDrone();
+  if(m.enTierra) mostrarControles(true);
+  if(m.libre && !m.enTierra && store.libreModo && store.libreModo!=='facil' && esMultirrotor()) fijarModoVuelo(store.libreModo);
   if(duelo.active) dueloColocar();   // en duelo, cada uno a su esquina
 }
 /* ⚠ QUÉ SE REPITE Y QUÉ SIGUE. Reiniciar, Reintentar y Siguiente llamaban a
@@ -9271,6 +9801,21 @@ function deployMission(m){
    siguiente. Ahora cada forma de empezar deja dicho cómo repetirse y qué
    viene después. */
 let RELANZAR=null, SIGUIENTE=null;
+/* VUELO LIBRE: un terreno, el dron y nadie disparando. Lo primero que uno hace
+   con un simulador de verdad es salir a volar, y hasta el 25-dic no se podía:
+   todo era una misión, una lección o un duelo. */
+/* Con qué se sale en vuelo libre: se escoge en la pestaña VOLAR y no toca el
+   equipo de las misiones, que tiene presupuesto. */
+let _equipoLibre=null;
+const LIBRES=['carrera','ataque','recon','cargero','largo','ave'];
+function startLibre(clave, enTierra, casco){
+  RELANZAR=()=>startLibre(clave, enTierra, casco); SIGUIENTE=null;
+  _equipoLibre={ dron:casco||store.libreDron||'carrera', carga:'ninguna', aliados:'ninguno' };
+  currentReal=null; missionIdx=-1;
+  resetPlay();
+  buildWorld(clave);
+  deployMission({ id:'libre_'+clave, name:(enTierra?'Conducción libre · ':'Vuelo libre · ')+BIOMES[clave].name, libre:true, enTierra:!!enTierra, survive:0, enemies:[], objs:[] });
+}
 function startMission(idx){
   RELANZAR=()=>startMission(idx); SIGUIENTE = idx<MISSIONS.length-1 ? ()=>startMission(idx+1) : null;
   currentReal=null; missionIdx=idx;
@@ -9559,11 +10104,14 @@ function makeHeatTex(){
 function addHeat(group, y, size){
   if(!heatTex) heatTex=makeHeatTex();
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:heatTex, transparent:true, depthWrite:false, depthTest:true}));
-  s.position.set(0,y,0); s.scale.setScalar(size); s.visible=(sensor===1); group.add(s); heatSprites.push(s); return s;
+  s.material.color.setScalar(5); s.material.fog=false;                  // por encima de 1: es lo más blanco de la imagen
+  s.position.set(0,y,0); s.scale.setScalar(size*0.8); s.visible=(sensor===1); group.add(s); heatSprites.push(s); if(sensor===1) calentar(group,true); return s;
 }
 function setSensor(i){
-  sensor=((i%3)+3)%3;
-  $('c').style.filter = sensor===1 ? 'grayscale(1) contrast(1.4) brightness(.8)'
+  const antes=sensor; sensor=((i%3)+3)%3;
+  if(gradePass) gradePass.uniforms.uSens.value=sensor;
+  if(antes!==sensor){ heatSprites.forEach(s=>{ if(s&&s.parent) calentar(s.parent, sensor===1); }); applyEnvironment(); }
+  $('c').style.filter = (gradePass&&useComposer) ? 'none' : sensor===1 ? 'grayscale(1) contrast(1.4) brightness(.8)'
     : sensor===2 ? 'brightness(1.75) saturate(2.4) sepia(1) hue-rotate(55deg) contrast(1.05)' : 'none';
   $('sensorFx').className = sensor===1?'ir':sensor===2?'noc':'';
   heatSprites.forEach(s=>{ if(s&&s.material) s.visible=(sensor===1); });
@@ -9631,22 +10179,34 @@ function computeSignal(dt){
 }
 let enlaceMotivo='', _atenT=0, _atenUlt={f:1,edif:0,arb:0};
 const _visto=new Set();
+/* ¿ESTE OBSTÁCULO TAPA EL RAYO? Una sola respuesta para los ojos de la IA y para
+   la radio. Los edificios se probaban como un CILINDRO: por las esquinas se veía a
+   través del muro y junto a la fachada larga tapaba lo que no tocaba. Ahora una
+   caja es una caja, y una copa solo tapa a la altura de la copa. */
+function rayoTapa(c,a,b,dx,dz,L2){
+  const base=(c.base!=null)?c.base:terrainHeight(c.x,c.z), top=base+(c.h||4*M), dy=b.y-a.y;
+  if(c.caja){
+    const co=Math.cos(c.caja.rot), si=Math.sin(c.caja.rot), ex=a.x-c.x, ez=a.z-c.z;
+    let t0=0.01, t1=0.99;
+    const losa=(p,d,lo,hi)=>{ if(Math.abs(d)<1e-9) return p>=lo&&p<=hi; let u=(lo-p)/d, v=(hi-p)/d; if(u>v){ const q=u; u=v; v=q; } if(u>t0) t0=u; if(v<t1) t1=v; return t0<=t1; };
+    return losa(ex*co-ez*si, dx*co-dz*si, -c.caja.hw, c.caja.hw) && losa(ex*si+ez*co, dx*si+dz*co, -c.caja.hd, c.caja.hd) && losa(a.y, dy, c.aire?base:-1e9, top);
+  }
+  const tt=((c.x-a.x)*dx+(c.z-a.z)*dz)/L2; if(tt<=0.02||tt>=0.98) return false;
+  if(Math.hypot(a.x+dx*tt-c.x, a.z+dz*tt-c.z) >= c.r) return false;
+  const y=a.y+dy*tt; return y<top && !(c.aire && y<base);
+}
 function atenEnlace(a,b){
   const dx=b.x-a.x, dz=b.z-a.z, L2=dx*dx+dz*dz; let edif=0, arb=0;
   if(L2<1e-6 || !colliders.length) return {f:1,edif:0,arb:0};
-  const L=Math.sqrt(L2), muestras=Math.min(90, Math.ceil(L/(CELL*0.5))+1);
+  const L=Math.sqrt(L2), muestras=Math.min(260, Math.ceil(L/(CELL*0.5))+1);
   _visto.clear();
   for(let k=0;k<=muestras;k++){
     const t=k/muestras, list=bucketAt(a.x+dx*t, a.z+dz*t); if(!list) continue;
     for(const i of list){
       if(_visto.has(i)) continue; _visto.add(i);
       const c=colliders[i];
-      const tt=((c.x-a.x)*dx+(c.z-a.z)*dz)/L2; if(tt<=0.02||tt>=0.98) continue;   // ni el puesto ni el aparato
-      const px=a.x+dx*tt, pz=a.z+dz*tt;
-      if(Math.hypot(px-c.x,pz-c.z) >= c.r) continue;
-      const top=((c.base!=null)?c.base:terrainHeight(c.x,c.z))+(c.h||4*M);
-      if(a.y+(b.y-a.y)*tt >= top) continue;                 // el rayo pasa por encima
-      if((c.h||0)>12*M) edif++; else arb++;
+      if(!rayoTapa(c,a,b,dx,dz,L2)) continue;
+      if(c.arbol) arb++; else if((c.h||0)>12*M) edif++; else arb++;
     }
   }
   const fe=Math.max(0.2, Math.pow(0.55, Math.min(3,edif)));
@@ -9706,7 +10266,17 @@ function hitComponent(){
 /* =====================================================================
    HUD / MINIMAPA
    ===================================================================== */
-function feed(text, cls){ const el=document.createElement('div'); el.className='feed-row'+(cls?' '+cls:''); el.textContent=text;
+/* Los avisos van DEBAJO de los objetivos (y de la tarjeta de controles si está
+   puesta): salían encima, y un "¡Impacto en el dron!" tapaba justo la línea
+   que dice qué hay que hacer. */
+function colocarAvisos(){
+  const fe=$('feed'), ob=$('objText'), cc=$('ctrlCard'); if(!fe) return;
+  let y=0;
+  if(ob){ const r=ob.getBoundingClientRect(); if(r.height>0) y=r.bottom; }
+  if(cc && cc.classList.contains('on')){ const r=cc.getBoundingClientRect(); y=Math.max(y, r.bottom); }
+  if(y>0) fe.style.top=Math.round(y+6)+'px';
+}
+function feed(text, cls){ colocarAvisos(); const el=document.createElement('div'); el.className='feed-row'+(cls?' '+cls:''); el.textContent=text;
   $('feed').appendChild(el); setTimeout(()=>el.remove(),4000); if($('feed').children.length>5)$('feed').firstChild.remove(); }
 function updateChips(){
   $('chipSensor').textContent=SENSOR_NAMES[sensor];
@@ -9773,9 +10343,12 @@ function drawRadar(){
   ctx.save(); ctx.translate(c,c); ctx.rotate(((mode==='drone'&&drone.active)?drone.yaw:player.yaw)*-1+Math.PI);
   ctx.fillStyle='#eef1f6'; ctx.beginPath(); ctx.moveTo(0,-7); ctx.lineTo(5,6); ctx.lineTo(0,3); ctx.lineTo(-5,6); ctx.closePath(); ctx.fill(); ctx.restore();
 }
-let sigT=0;
+let sigT=0, _telemT=0;
 function updateHUD(dt){
   // vitales
+  document.body.classList.toggle('herido', player.hp<player.hpMax*0.995);
+  document.body.classList.toggle('sin-casco', mode==='drone' && !!(ESC.activa||(mission&&mission.libre)));
+  { const nom=mode==='drone'&&drone.active?(stats.drone.name||'DRON').toUpperCase()+' <small>EN VUELO</small>':'UGV-01 <small>REMOTO</small>'; if(updateHUD.nom!==nom){ updateHUD.nom=nom; $('unitName').innerHTML=nom; } }
   const hpp=clamp(player.hp/player.hpMax,0,1); $('hpBar').style.width=(hpp*100)+'%'; $('hpTxt').textContent=Math.max(0,Math.round(player.hp));
   // barra secundaria: batería del dron (en el aire) o energía de impulso (en tierra)
   if(mode==='drone'){ $('boostBar').style.width=(drone.batt*100)+'%'; $('vitals').querySelector('.boost .lbl').textContent='BATERÍA DRON'; }
@@ -9792,7 +10365,8 @@ function updateHUD(dt){
      y 9 km/h con el UGV a 49. Un simulador que miente en el velocímetro no
      sirve para formar a nadie. */
   const kmh=v=>Math.round(v.length()*MPU*3.6);
-  let telem='VEL <b>'+(mode==='drone'?kmh(drone.vel):kmh(player.vel))+'</b> km/h';
+  const conOSD=mode==='drone'&&drone.active&&droneCam===0;      // el OSD ya trae velocidad y altura
+  let telem=conOSD?'':'VEL <b>'+(mode==='drone'?kmh(drone.vel):kmh(player.vel))+'</b> km/h';
   if(mode==='drone' && drone.active){
     /* ALTÍMETRO. No había ninguno, y el techo del dron llega a 678 m: el
        jugador subía medio kilómetro sin un solo número que se lo dijera.
@@ -9802,8 +10376,8 @@ function updateHUD(dt){
        este es un simulador, y saber cuándo te pasas es parte del oficio. */
     const agl=(drone.pos.y-terrainHeight(drone.pos.x,drone.pos.z))*MPU;
     const vs=drone.vel.y*MPU;
-    telem+=' · ALT <b'+(agl>120?' style="color:var(--rojo-2)"':'')+'>'+Math.round(agl)+'</b> m'
-         + ' · V/S <b>'+(vs>=0?'+':'')+vs.toFixed(1)+'</b> m/s';
+    telem+=(conOSD?(agl>120?'<b style="color:var(--rojo-2)">SOBRE LOS 120 m LEGALES</b> · ':''):' · ALT <b'+(agl>120?' style="color:var(--rojo-2)"':'')+'>'+Math.round(agl)+'</b> m · ')
+         + 'V/S <b>'+(vs>=0?'+':'')+vs.toFixed(1)+'</b> m/s';
     /* En un ala fija el número que salva la vida no es la altura: es la
        VELOCIDAD DEL AIRE. Por debajo de la de pérdida el ala deja de sostener y
        el aparato cae. Se avisa en ámbar antes y en rojo cuando ya está pasando,
@@ -9853,7 +10427,7 @@ function updateHUD(dt){
         '</span>';
     }
   }
-  $('telem').innerHTML=telem;
+  { const t=performance.now(); if(t-_telemT>95 || t<_telemT){ _telemT=t; $('telem').innerHTML=telem; } }   // 10 por segundo: nadie lee más rápido
   dibujarInstrumentos();
   dibujarOSD();
   /* el chip del arma vive: munición que queda y calor del cañón (5 veces por segundo) */
@@ -9960,7 +10534,7 @@ function simulate(dt){
   F('huellas');  dejarHuellas(dt);
   F('duelo');    if(duelo.active) dueloTick(dt, inp);
   F('proyectiles'); updateProjectiles(dt);
-  F('efectos');  updateEffects(dt);
+  F('efectos');  updateEffects(dt); actualizarRestos(dt);
   F('sonido');   sonidoAmbiente(dt);
   F('fisica');   stepPhysics(dt);
   if(mode==='tank') computeGunnery();
@@ -9968,7 +10542,7 @@ function simulate(dt){
   if(extractZone && activeUnitPos().distanceTo(extractZone)<8){ const st=objState.find(s=>s.def.type==='reach'); if(st&&!st.done){ st.done=true; feed('Zona alcanzada','good'); checkObjectives(); } }
   // supervivencia + oleadas
   if(mission.survive){ surviveTimer-=dt; if(surviveTimer<=0){ const st=objState.find(s=>s.def.type==='survive'); if(st&&!st.done){ st.done=true; checkObjectives(); } }
-    if(enemies.filter(e=>e.alive).length<2 && surviveTimer>4){ const a=Math.random()*TAU, r=150; spawnEnemy('tank', Math.cos(a)*r, Math.sin(a)*r); } }
+    if(enemies.filter(e=>e.alive).length<2 && surviveTimer>4){ const s=enemySpot(false); spawnEnemy('tank', s[0], s[1]); } }
   F('camara'); updateCamera(dt);
   updateUnderwater();
   F('hud'); updateHUD(dt);
@@ -10037,12 +10611,18 @@ const _fv1=new THREE.Vector3(), _fv2=new THREE.Vector3(), _fv3=new THREE.Vector3
 function capturarLienzo(){
   const cv=renderer.domElement, W0=cv.width, H0=cv.height;
   const esc=Math.min(2, Math.max(1, Math.floor(4096/Math.max(W0,H0))));
-  const W=W0*esc, H=H0*esc;
+  const W=W0*esc, H=H0*esc, pr0=RES.pr, cw=innerWidth, ch=innerHeight;
   try{
+    ponerRes(1);                                // el lienzo mide lo que se pide: con la definición ajustable, setSize lo multiplicaba y la foto salía recortada
     renderer.setSize(W,H,false); camera.aspect=W/H; camera.updateProjectionMatrix();
     if(composer) composer.setSize(W,H);
     if(skyMesh) skyMesh.position.copy(camera.position);
-    renderer.render(scene, camera);            // directo: el bloom no deja leer el búfer
+    renderer.shadowMap.needsUpdate=true;
+    /* LA FOTO ES LO QUE SE VE. Se pintaba sin las pasadas finales y salía con otro
+       color: el cielo casi negro y sin el tono de la cámara. Leído en el mismo
+       turno en que se pinta, el búfer de pantalla sí se puede leer. */
+    if(useComposer && composer) composer.render(); else renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
     const gl=renderer.getContext(), px=new Uint8Array(W*H*4);
     gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);
     const c=document.createElement('canvas'); c.width=W; c.height=H;
@@ -10053,8 +10633,8 @@ function capturarLienzo(){
     g.putImageData(id,0,0);
     return c;
   } finally {
-    renderer.setSize(W0,H0,false); camera.aspect=W0/H0; camera.updateProjectionMatrix();
-    if(composer) composer.setSize(W0,H0);
+    renderer.setSize(cw,ch); if(composer) composer.setSize(cw,ch); ponerRes(pr0);
+    camera.aspect=cw/ch; camera.updateProjectionMatrix();
   }
 }
 async function guardarFoto(){
@@ -10075,7 +10655,8 @@ async function guardarFoto(){
 }
 function frame(){
   requestAnimationFrame(frame);
-  const dt=Math.min(clock.getDelta(), 0.05);
+  const dtReal=clock.getDelta(), dt=Math.min(dtReal, 0.05);
+  if(playing && !paused) ajustarRes(dtReal);
   try{
     if(gaze.on) detectGaze();
     if(foto.on){ updateCamaraFoto(dt); }
@@ -10085,8 +10666,9 @@ function frame(){
     if(skyMesh) skyMesh.position.copy(camera.position);   // el cielo envuelve siempre a la cámara
     if(water && water.visible) water.position.set(camera.position.x, water.position.y, camera.position.z);
     if(weatherParticles) updateWeather(dt);
+    if(drone._relevo && missionTime>=drone._relevo.t){ const r=drone._relevo; drone._relevo=null; if(mission===r.m && !drone.active){ if(mode==='drone') mode='tank'; toggleDrone(); if(r.md!=='facil') fijarModoVuelo(r.md); } }
     renderScene();
-    if(!window.__BOOTED){ window.__BOOTED=true; $('boot').style.display='none'; }
+    if(!window.__BOOTED) window.__arranco();
   }catch(err){
     errCount++; console.error(err);
     if(errCount>60){ window.__fatal('El juego encontró un problema y se detuvo.', err&&err.message); playing=false; }
@@ -11279,17 +11861,23 @@ const ESCUELA=[
     desc:'Cuatro aros grandes mientras el vídeo se corta a ratos (de medio segundo a dos), como pasa de verdad tras un edificio o con interferencia. La lección es qué hacer a ciegas: no dar palancazos, mantener la altura y esperar la imagen. Estrellarse a ciegas es el error que se paga.',
     objs:[{type:'aros', n:4, dM:4, text:'Cruza los 4 aros aunque se vaya el vídeo'}] },
   /* ---- LAS TÁCTICAS: el peso y la carga, aplicados ---- */
-  { id:'t1', name:'8 · Granadas en altura', bioma:'desierto', tipo:'tactica',
+  { id:'e8', name:'8 · Eslalon en el bosque', bioma:'montana', rumbo:135, equipo:{dron:'carrera'},
+    desc:'Ocho puertas entre pinos, con el FPV de 5 pulgadas. El tronco que te tumba no es el que miras: mira el hueco por donde quieres pasar. Empieza en FÁCIL; cuando salga limpio, repítelo en ÁNGULO y luego en ACRO (tecla B).',
+    objs:[{type:'aros', n:8, dM:3, tramo:24, text:'Cruza las 8 puertas del bosque'}] },
+  { id:'e9', name:'9 · Por dentro del edificio', bioma:'ciudad', rumbo:90, equipo:{dron:'carrera'},
+    desc:'Un edificio en obra: entras por el primer piso, sales al otro lado, das la vuelta y vuelves por el segundo. Entre placa y placa hay 3,3 metros. Los cables de la calle cruzan a 7: pásalos por debajo. Despacio y con el dron nivelado: subir o bajar de más es dejar las hélices en el techo.',
+    objs:[{type:'aros', n:8, puntos:[[56,4.2,0,90,3],[97,5.6,0,90,2.4],[118,5.6,0,90,2.2],[139,5.6,0,90,2.4],[156,8,9,0,3.2],[139,9.2,8.2,270,2.4],[97,9.2,8.2,270,2.4],[58,4.4,1,270,3]], text:'Atraviesa el edificio dos veces (8 puertas)'}] },
+  { id:'t1', name:'10 · Granadas en altura', bioma:'desierto', tipo:'tactica',
     equipo:{dron:'ataque', carga:'granada'},
     desc:'Cuatro granadas, tres blindados. La granada HEREDA tu velocidad al soltarla: no cae donde estás, cae donde ibas. Suelta en pasada lenta y alta, y adelanta el tiro con el propio vuelo — como se aprendió en Mosul.',
     enemies:[{t:'tank',n:3}],
     objs:[{type:'destroy',tag:'tank',n:3,text:'Destruye los 3 blindados con granadas'}] },
-  { id:'t2', name:'9 · El kamikaze', bioma:'canon', tipo:'tactica', modo:'acro',
+  { id:'t2', name:'11 · El kamikaze', bioma:'canon', tipo:'tactica', modo:'acro',
     equipo:{dron:'fibra', carga:'rpg'},
     desc:'ATACAR EL OBJETIVO: un jammer protegido por dos torretas. Tu dron ES la munición — carga hueca, en rate y por fibra (inmune a su jamming). Si fallas el picado, vuelve al blindado (F) y lanza otro aparato.',
     enemies:[{t:'jammer',n:1},{t:'turret',n:2}],
     objs:[{type:'destroy',tag:'jammer',n:1,text:'💥 Destruye el OBJETIVO (el jammer)'}] },
-  { id:'t3', name:'10 · El ladrillo con hélices', bioma:'desierto', tipo:'tactica',
+  { id:'t3', name:'12 · El ladrillo con hélices', bioma:'desierto', tipo:'tactica',
     equipo:{dron:'cargero', carga:'tm'},
     desc:'El circuito de las puertas en el hexacóptero carguero con 3 kg de antitanque: empuje/peso 1,3. Trepa a duras penas, no puede inclinarse como un FPV y gasta batería al doble. SIENTE el peso — y luego decide si necesitas la carga grande.',
     objs:[{type:'aros', n:3, dM:4, tramo:30, text:'El circuito, cargado (⏱ compite contigo)'}] },
@@ -11319,6 +11907,7 @@ function startEscuela(m){
   if(m.equipo){ for(const k in m.equipo) l[k]=m.equipo[k]; store.loadout=l; save(); }
   currentReal=null; missionIdx=-1;
   resetPlay();
+  if(m.rumbo!=null){ player.yaw=player.view.yaw=m.rumbo*Math.PI/180; }     // hacia dónde se sale
   buildWorld(m.bioma||'desierto');
   if(m.wx){ WX=m.wx; applyEnvironment(); }
   deployMission({ id:'esc_'+m.id, name:m.name, survive:0, enemies:m.enemies||[], objs:m.objs, escuela:true });
@@ -11361,16 +11950,26 @@ function crearEscenarioEscuela(m){
        queda al menos r+0,5 m sobre el terreno más alto bajo él. */
     const dM=o.dM||(o.grande?8:3.5), r=dM/2*M;
     const tramo=(o.tramo||(o.grande?280:20))*M;
-    let x=player.pos.x, z=player.pos.z, rumbo=player.yaw;
-    for(let i=0;i<o.n;i++){
-      if(i>0) rumbo += (i%2?1:-1)*(0.3+0.5*h2(i,7));
-      const L=tramo*(0.8+0.45*h2(i,13));
-      x+=Math.sin(rumbo)*L; z+=Math.cos(rumbo)*L;
-      let tMax=terrainHeight(x,z);
-      for(const [ax,az] of [[r,0],[-r,0],[0,r],[0,-r]]) tMax=Math.max(tMax, terrainHeight(x+ax,z+az));
-      const alto = o.grande ? (45+i*10)*M : (2.5+2.5*h2(i,11))*M;
-      const y=tMax+Math.max(r+0.5*M, alto);
-      const aro=new THREE.Mesh(new THREE.TorusGeometry(r,0.06*M,10,44),
+    /* ⚠ EL TRAZADO MIRA POR DÓNDE PASA. Solo sumaba giros, y en el cañón dos
+       circuitos cruzaban la pared: el aro siguiente estaba al otro lado de la
+       roca. De cada tramo se prueban varios rumbos, siempre en el mismo orden,
+       y queda el primero con paso libre (o el menos malo). */
+    const tope=(x0,z0)=>{ let t=terrainHeight(x0,z0); for(const [ax,az] of [[r,0],[-r,0],[0,r],[0,-r]]) t=Math.max(t, terrainHeight(x0+ax,z0+az)); return t; };
+    const estorbo=(ax,ay,az,bx,by,bz)=>{ let p=-1e9; for(let k=1;k<=24;k++){ const t=k/24, x1=lerp(ax,bx,t), y1=lerp(ay,by,t), z1=lerp(az,bz,t); p=Math.max(p, terrainHeight(x1,z1)-y1);
+      if(k<24||1) for(const [ox,oz] of [[0,0],[0.5,0],[-0.5,0],[0,0.5],[0,-0.5]]) if(solidoEn(x1+ox*M,y1,z1+oz*M)){ p=Math.max(p,3*M); break; } } return p; };
+    let x=player.pos.x, z=player.pos.z, yA=terrainHeight(x,z)+8*M, rumbo=player.yaw;
+    const N=o.puntos?o.puntos.length:o.n;
+    for(let i=0;i<N;i++){
+      let y, rr=r;
+      if(o.puntos){ const q=o.puntos[i]; x=q[0]*M; y=q[1]*M; z=q[2]*M; rumbo=q[3]*Math.PI/180; rr=(q[4]||dM)/2*M; }
+      else {
+        const base=rumbo+(i>0?(i%2?1:-1)*(0.3+0.5*h2(i,7)):0), L=tramo*(0.8+0.45*h2(i,13)), alto=o.grande?(45+i*10)*M:(2.5+2.5*h2(i,11))*M;
+        let mejor=null; for(const g of [0,0.35,-0.35,0.7,-0.7,1.05,-1.05,1.4,-1.4,1.9,-1.9]){ const a=base+g, nx=x+Math.sin(a)*L, nz=z+Math.cos(a)*L; if(Math.max(Math.abs(nx),Math.abs(nz))>HALF-12) continue;
+          const ny=tope(nx,nz)+Math.max(r+0.5*M,alto), e=estorbo(x,yA,z,nx,ny,nz)+Math.max(0,Math.abs(ny-yA)/L-(o.grande?0.25:0.3))*20*M; if(!mejor||e<mejor.e) mejor={e,a,nx,ny,nz}; if(e<(o.grande?-10:-1.1)*M) break; }
+        rumbo=mejor.a; x=mejor.nx; y=mejor.ny; z=mejor.nz;
+      }
+      yA=y;
+      const aro=new THREE.Mesh(new THREE.TorusGeometry(rr,0.06*M,10,44),
         new THREE.MeshBasicMaterial({color:0x8c93a3, transparent:true, opacity:0.6}));
       aro.position.set(x,y,z);
       const nrm=new THREE.Vector3(Math.sin(rumbo),0,Math.cos(rumbo));   // sentido de paso
@@ -11378,13 +11977,13 @@ function crearEscenarioEscuela(m){
       ESC.grupo.add(aro);
       /* el poste: una puerta de verdad se apoya en el suelo, y el poste da la
          profundidad que un aro flotando no da */
-      const hp=Math.max(0.1*M, y-r-terrainHeight(x,z));
-      if(!o.grande){
+      const hp=Math.max(0.1*M, y-rr-terrainHeight(x,z));
+      if(!o.grande && !o.puntos){
         const poste=new THREE.Mesh(new THREE.CylinderGeometry(0.035*M,0.035*M,hp,6),
           new THREE.MeshStandardMaterial({color:0x3a3f48, roughness:0.8}));
         poste.position.set(x, terrainHeight(x,z)+hp/2, z); ESC.grupo.add(poste);
       }
-      ESC.aros.push({m:aro, r, n:nrm, hecho:false});
+      ESC.aros.push({m:aro, r:rr, n:nrm, hecho:false});
     }
     marcarAro();
   }
@@ -11467,9 +12066,9 @@ function updateEscuela(dt){
          Es como cronometran las carreras FPV de verdad. */
       if(ESC.idx===1){ ESC.tIni=missionTime; feed('⏱ Crono en marcha','good'); }
       if(ESC.idx>=ESC.aros.length && ESC.tIni!=null){
-        /* el récord va con la VERSIÓN del circuito (@v2): con el circuito nuevo
+        /* el récord va con la VERSIÓN del circuito (@v3): con el circuito nuevo
            a escala real, comparar con los tiempos viejos anunciaría récords falsos */
-        const t=missionTime-ESC.tIni+ESC.penal, clave=mission.id+'@v2', mejor=store.cronos[clave];
+        const t=missionTime-ESC.tIni+ESC.penal, clave=mission.id+'@v3', mejor=store.cronos[clave];
         ESC.tFin=t;
         const precM=ESC.prec.length?ESC.prec.reduce((x,y)=>x+y,0)/ESC.prec.length:1;
         ESC.resumen={ nota:notaEscuela(100*precM-5*ESC.toques-10*(drone.choques||0)), tiempo:+t.toFixed(2), penal:ESC.penal,
@@ -11517,7 +12116,7 @@ function renderEscuela(){
     if(pilotaje) anteriorConMedalla=!!(nota && nota.medalla);
     const el=document.createElement('button'); el.className='mcard';
     el.style.borderLeftColor = done ? 'var(--verde)' : 'var(--ambar)';
-    const rec=store.cronos['esc_'+m.id+'@v2'];
+    const rec=store.cronos['esc_'+m.id+'@v3'];
     el.innerHTML='<div class="mtop"><span class="biome" style="color:var(--ambar)">'+(m.tipo==='tactica'?'⚔️ ATAQUE':m.modo==='acro'?'ACRO REAL':'PILOTAJE')+'</span><span class="diff">'+(done?'✔':m.tipo==='tactica'?'💥':'🎓')+'</span></div>'+
       '<h4>'+(bloqueada?'🔒 ':'')+m.name+'</h4><p>'+m.desc+'</p>'+
       (nota?'<div class="star" style="color:var(--ambar)">'+(nota.medalla?MEDALLA_IC[nota.medalla]+' ':'')+'Mejor nota: '+nota.nota+'/100</div>':'')+
@@ -11600,18 +12199,45 @@ function renderCond(){
     b.onclick=()=>{ set(k); save(); applyEnvironment(); renderCond(); }; el.appendChild(b); } };
   seg($('segTod'), TODS, TOD, k=>{TOD=k; store.env.tod=k;});
   seg($('segWx'), WEATHER, WX, k=>{WX=k; store.env.wx=k;});
+  seg($('segCal'), CALIDADES, store.calidad||'auto', k=>{ store.calidad=k; RES.vetada=0; ponerRes(topeRes()); });
+}
+/* «Auto» mide los cuadros por segundo y ajusta la definición sola; las otras dos
+   son para quien prefiere decidir: nítido aunque se frene, o fluido aunque se vea
+   más blando. */
+const CALIDADES={ auto:{ic:'⚖️',name:'Auto'}, alta:{ic:'💎',name:'Alta'}, rapida:{ic:'⚡',name:'Rápida'} };
+const MODOS_VUELO={ facil:['Fácil','sueltas y se detiene solo: para empezar'], angulo:['Ángulo','se nivela al soltar, pero no frena'], acro:['Acro','control total, como un FPV de carreras: pide emisora'] };
+function pintarSalida(){
+  if(!LIBRES.includes(store.libreDron)) store.libreDron='carrera';
+  const d=store.libreDron, m=store.libreModo||'facil', p=CATALOG.dron.pick.find(q=>q.id===d);
+  const seg=(el,L,cur,set)=>{ el.innerHTML=''; for(const [k,n] of L){ const b=document.createElement('button'); b.className=cur===k?'on':''; b.textContent=n; b.onclick=()=>{ set(k); save(); pintarSalida(); }; el.appendChild(b); } };
+  seg($('segDron'), LIBRES.map(k=>[k,CATALOG.dron.pick.find(q=>q.id===k).name.replace(/ \(.*\)$/,'')]), d, k=>{ store.libreDron=k; });
+  seg($('segModo'), Object.keys(MODOS_VUELO).map(k=>[k,MODOS_VUELO[k][0]]), m, k=>{ store.libreModo=k; });
+  const fijo=p.ala||p.ave; $('segModo').style.opacity=fijo?0.4:1;
+  $('salidaNota').textContent=p.note+(fijo?'':' · Modo '+MODOS_VUELO[m][0]+': '+MODOS_VUELO[m][1]+' (en el aire se cambia con B).');
+}
+const TERRENOS=['selva','ciudad','montana','ruinas','canon','desierto','nieve','mar'];
+function renderTerrenos(){
+  pintarSalida();
+  const l=$('terrenoList'); if(!l || l.childElementCount) return;
+  for(const k of TERRENOS){ const b=BIOMES[k], el=document.createElement('div'); el.className='tcard';
+    el.innerHTML='<img class="tfoto" loading="lazy" alt="'+b.name+' vista desde el dron" src="capturas-app/terreno-'+k+'.jpg">'+
+      '<div class="tcuerpo"><h4>'+b.name+'</h4><p>'+b.hi+'</p><div class="tbot"><button class="p">🛸 Volar</button>'+(k==='mar'?'<button>🚤 Lancha</button><button>🌊 Submarino</button>':'<button>🛞 Conducir</button>')+'</div></div>';
+    const bs=el.querySelectorAll('button'); bs[0].onclick=()=>startLibre(k); bs[1].onclick=()=>k==='mar'?startLibre(k,false,'marino'):startLibre(k,true); if(bs[2]) bs[2].onclick=()=>startLibre(k,false,'sub');
+    el.querySelector('.tfoto').onclick=()=>startLibre(k);
+    l.appendChild(el); }
 }
 function switchTab(name){
-  ['missions','real','garage','pair','guerra','escuela','historia','help'].forEach(t=>$('tab-'+t).style.display= t===name?'block':'none');
+  ['volar','missions','real','garage','pair','guerra','escuela','historia','help'].forEach(t=>$('tab-'+t).style.display= t===name?'block':'none');
   if(name==='guerra') cargarGuerra();
   document.querySelectorAll('#navSeg button').forEach(b=>b.classList.toggle('on', b.dataset.tab===name));
-  $('condBar').style.display = (name==='missions'||name==='real')?'flex':'none';
+  $('condBar').style.display = (name==='volar'||name==='missions'||name==='real')?'flex':'none';
+  if(name==='volar') renderTerrenos();
   if(name==='garage') renderGarage();
   if(name==='missions') renderMissions();
   if(name==='historia') renderHistoria();
   if(name==='escuela') renderEscuela();
   if(name==='real') renderReal();
-  if(name==='missions'||name==='real') renderCond();
+  if(name==='volar'||name==='missions'||name==='real') renderCond();
 }
 
 /* =====================================================================
@@ -11692,6 +12318,8 @@ function wireUI(){
   bindHold('btnFire','fire'); bindHold('btnSec','sec'); bindHold('btnUp','up'); bindHold('btnDown','down');
   $('btnDrone').onclick=()=>{ if(playing)toggleDrone(); }; $('btnCam').onclick=()=>{ if(playing)cycleCam(); };
   $('btnSensor').onclick=()=>{ if(playing)cycleSensor(); };
+  $('btnUtiles').onclick=(e)=>{ e.stopPropagation(); abrirUtiles(); };
+  $('utilesLista').addEventListener('click',()=>setTimeout(()=>abrirUtiles(false),0));   // elegida la opción, la lista se quita de la imagen
   $('btnGaze').onclick=()=>toggleGaze();
   $('btnVol').onclick=()=>cicloVolumen();
   $('fotoGuardar').onclick=()=>guardarFoto();
@@ -11810,12 +12438,12 @@ function boot(){
     initPostFX();    // carga diferida del bloom (no bloquea)
     if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw-drones.js'); }catch(e){} }  // app instalable
     wireUI();
-    switchTab('missions');   // muestra misiones + barra de condiciones (hora/clima)
+    switchTab('volar');   // se abre por donde se vuela: terrenos + condiciones (hora, clima, gráficos)
     // fondo de menú: un mundo de muestra girando
     buildWorld('desierto');
     setSensor(0);
     camera.position.set(0,60,120); camera.lookAt(0,0,0);
-    window.__BOOTED=true; $('boot').style.display='none';
+    window.__arranco();
     frame();
   }catch(e){ window.__fatal('Error al iniciar el juego.', (e&&e.stack)||e&&e.message||e); }
 }
@@ -11828,7 +12456,20 @@ let menuAng=0;
 
 /* API de pruebas: solo se activa con ?dbg en la URL (invisible en el juego normal) */
 if(location.search.indexOf('dbg')>=0) window.DRONES={
+  /* el motor por dentro, para medir en qué se va cada cuadro */
+  motor:()=>({ THREE, renderer, scene, camera, sun, composer, bloomPass, gradePass, skyMesh, terrainMesh, propGroup, drone, player, enemies,
+    colliders, MUNDO, terrH:terrainHeight, resolver:resolveColliders, water,
+    conComposer:(v)=>{ useComposer=!!v; }, simulate, renderScene }),
   start:(i)=>startMission(i||0),
+  libreCon:(d,m)=>{ store.libreDron=d; store.libreModo=m||'facil'; return d; },
+  /* volar con órdenes dictadas, sin teclado ni pantalla: devuelve lo que hizo */
+  volar:(inp,seg,dt)=>{ const h=dt||1/60, p0=drone.pos.clone(), v0=drone.vel.length(); let vm=0, um=0, bm=0, n=Math.round(seg/h);
+    for(let i=0;i<n&&drone.active;i++){ missionTime+=h; updateDrone(h, inp); const vh=Math.hypot(drone.vel.x,drone.vel.z)*MPU; vm=Math.max(vm,vh); um=Math.max(um,drone.vel.y*MPU); bm=Math.max(bm,-drone.vel.y*MPU); }
+    return { vivo:drone.active, kmh:+(Math.hypot(drone.vel.x,drone.vel.z)*MPU*3.6).toFixed(1), kmhMax:+(vm*3.6).toFixed(1), subeMax:+um.toFixed(1), bajaMax:+bm.toFixed(1), avance_m:+(Math.hypot(drone.pos.x-p0.x,drone.pos.z-p0.z)*MPU).toFixed(1), dAlt_m:+((drone.pos.y-p0.y)*MPU).toFixed(1), incl:+(Math.acos(clamp(drone.quat?new THREE.Vector3(0,1,0).applyQuaternion(drone.quat).y:Math.cos(drone.pitch)*Math.cos(drone.roll),-1,1))*180/Math.PI).toFixed(1), helices:drone.helices, choques:drone.choques||0 }; },
+  camara:(c)=>{ if(mode==='tank') camMode=c; else droneCam=c; updateChips(); return c; },
+  fijarRes:(p)=>{ RES.fija=!!p; if(p) ponerRes(p); return RES.pr; },
+  libreTierra:(k)=>startLibre(k,true),
+  libre:(k)=>{ const t=performance.now(); startLibre(k); return { ms:Math.round(performance.now()-t), arboles:MUNDO&&MUNDO.arboles, colliders:colliders.length, alto_m:Math.round(MUNDO_ALTO*MPU) }; },
   startReal:(id)=>startRealMission(REAL_MAPS.find(m=>m.id===id)||REAL_MAPS[0]),
   /* Prueba una latitud y longitud cualesquiera SIN añadirla al catálogo. Nació
      de una lección concreta: `minE` se calcula sobre las teselas descargadas,

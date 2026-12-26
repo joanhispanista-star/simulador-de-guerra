@@ -1,4 +1,4 @@
-# Estado de Drones de Combate · 28 de agosto de 2026
+# Estado de Drones de Combate · 25 de diciembre de 2026
 
 **Vive en `Desktop\drones`** (antes `Desktop\maquinas`; se renombró el 15-ago
 porque ya no comparte carpeta con ningún otro juego).
@@ -1012,6 +1012,64 @@ Llamadas de dibujo medidas con `D.dibujo()` al arrancar cada misión (0-9):
   fallo del juego.
 - El panel del navegador a veces arranca con el lienzo en una esquina: `resize_window`
   1280×720 + `dispatchEvent(new Event('resize'))` antes de la captura.
+
+## 25-dic-2026: terrenos de verdad, FPV al centro y lo que no cuadraba (v0.51)
+
+Pedido de Joan: *«que se vea como un simulador real de drones […] que muestres
+terrenos como jungla y ciudad y montañas y analices los errores y lo que no
+cuadra […] tanto para drones como para vehículos terrestres, pero el enfoque son
+los FPV»*.
+
+**El juego ya no es un solo archivo.** `drones.html` importa `terrenos.js` (aire,
+suelo, agua, árboles, matas), `mundos.js` (selva, montaña, cañón, desierto,
+nieve, mar) y `ciudad.js` (ciudad y ruinas). ⚠ Los tres van en DOS listas y si
+falta uno el juego publicado no arranca: la lista blanca de
+`.github/workflows/publicar.yml` y `CASCARON` de `sw-drones.js`. Hay un solo
+`terrenos.js` en memoria: los tres lo importan con la misma ruta; ponerle `?v=`
+a una sola de las importaciones carga dos copias y se rompen el viento y la bruma.
+
+**Lo nuevo que se ve:**
+- Pestaña **🛸 Volar** (la primera): ocho terrenos con foto, escoger dron y modo de
+  vuelo, volar o manejar sin misión. Dron nuevo `carrera` (FPV de 5", 7:1, sin arma).
+- Misiones 11-13, abiertas desde el principio: ciudad, selva y montaña.
+- Escuela: lecciones 8 «Eslalon en el bosque» y 9 «Por dentro del edificio».
+- Calidad de gráficos (auto / alta / rápida). La resolución se ajusta sola para
+  sostener ~55 cuadros por segundo.
+
+**Errores encontrados y corregidos** (cada uno, medido antes y después):
+
+| Qué pasaba | Por qué |
+|---|---|
+| Los vehículos no tenían sombra y parecían flotar | el `bias` va en fracción de la profundidad de la caja de sombra: 0,0004 eran 1,86 m |
+| El vehículo subía acantilados de 87° | la tracción nunca bajaba del 28 %. Ahora sube 37° como mucho, patina y resbala; no vadea más de 90 cm |
+| Los blindados enemigos se quedaban empujando una pared | ahora rodean pared, lago y ladera (`rodable`, `e.desvT`) |
+| Dos circuitos de la escuela cruzaban la roca del cañón | el trazado sumaba giros sin mirar el terreno. Récords y fantasmas pasan a `@v3` |
+| La térmica de noche salía NEGRA y las nubes blancas | era la imagen normal en grises. `luzTermica()` ilumina parejo y enfría el cielo |
+| La lluvia parecía nieve y viajaba pegada a la cámara | cuadrados; ahora rayas del largo que ve el obturador, y el dron las atraviesa |
+| Llovía bajo cielo azul; en niebla se veían montañas a 3 km | cielo y visibilidad (`vis_m`, en metros) los pone el clima, teñidos por la hora |
+| La foto guardada salía recortada y con otros colores | se dibujaba sin pasar por el acabado de cámara |
+| «No se pudo iniciar» tapaba un juego que sí cargó | el aviso salía a los 12 s y nadie lo quitaba. Ahora a los 45 y se quita solo |
+| La cámara de atrás atravesaba paredes y el cerro | `camaraLibre()` |
+| En la misión 10 los tres blindados arrancaban en el fondo del mar, hasta a 73 m | 14 intentos al azar y, si ninguno caía en isla, el sitio salía a ciegas (`enemySpot`). Ahora 18 de 18 en tierra |
+| En el mundo real el puesto quedaba colgado de una ladera | el centro del mapa se usaba tal cual. Chicamocha: de cuesta 0,84 a 0,26, corriéndose 63 m |
+| La misión 8 se perdía en 43 s sin tocar nada: mataban el blindado vacío y no había aviso | lo veían a 1,2 km. Parado y sin nadie al mando se detecta a un tercio (`alcanceEfectivo`, `player.tTripulado`); los drones enemigos van por el dron; avisa «Atacan tu blindado». Volando a 235 m: 2 minutos con 161-170 de 170 |
+| Al manejar el vehículo salían los controles del dron | la tarjeta era una sola. ⚠ `mostrarControles(true)` lo dice quien llama: al desplegar el dron `mode` todavía vale `tank` |
+
+**Física por dron** (medida con `D.volar`): carrera 207 km/h en acro y 103 en Fácil;
+ataque 182; reconocimiento 110; carguero 80. Flotan con 25, 39 y 60 % de gas.
+
+**Choques** (cientos de pasadas): edificios 159/160, cables 120/120, placas 168/168,
+troncos entre 96 y 100 %, tendido eléctrico 58/60.
+
+**Cómo se prueba sin invadir el PC de Joan:** Edge sin ventana y mudo. En `?dbg`
+hay funciones nuevas: `camara`, `libreTierra`, `libreCon(dron,modo)`,
+`volar(órdenes,seg)`, y `motor()` entrega `colliders`, `MUNDO`, `terrH`, `water`.
+Con `&sombreadores` los errores de sombreador salen en la consola (carga lento).
+
+**Cuadros por segundo en una pantalla como la de Joan** (1440×810 a 2×, con el PC al
+100 % por otras sesiones, que es como se pudo medir): ciudad 38-43, selva 71, montaña
+27 y, cuando el PC aflojó, 55-67. La resolución baja sola hasta 864×486 y vuelve a
+subir. Falta medirlo con el PC libre.
 
 ## Trampas que ya costaron tiempo
 

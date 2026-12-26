@@ -34,6 +34,7 @@ jobs:
           # lista blanca: si algo no está aquí, NO se publica
           mkdir ../sitio
           cp -r index.html drones.html drones.webmanifest sw-drones.js \
+                terrenos.js mundos.js ciudad.js \
                 icon-192.png icon-512.png .nojekyll \
                 vendor capturas-app ../sitio/
           cd ../sitio

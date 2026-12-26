@@ -2,7 +2,7 @@
   "id": "drones-de-combate",
   "name": "Drones de Combate",
   "short_name": "Drones",
-  "description": "Simulador de vehículos no tripulados sobre el mundo real: relieve, imagen satelital y edificios de verdad de cualquier lugar del planeta.",
+  "description": "Simulador de drones FPV y vehículos no tripulados: selva, ciudad, montaña y otros cinco terrenos sin internet, y el relieve y los edificios reales de cualquier lugar del planeta.",
   "lang": "es",
   "dir": "ltr",
   "categories": ["games", "simulation"],
